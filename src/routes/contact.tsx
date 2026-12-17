@@ -1,0 +1,86 @@
+import { createFileRoute } from '@tanstack/react-router'
+import { HeroFact, PageHero } from '../components/PageHero'
+import { SupportForm } from '../components/SupportForm'
+import { supportChannels } from '../data/help'
+
+export const Route = createFileRoute('/contact')({
+  component: ContactPage,
+})
+
+function ContactPage() {
+  return (
+    <div className="container page">
+      <PageHero
+        eyebrow="Contact us"
+        title="Tell us about your business — we’ll show you the next step"
+        description="Send a question, book a free 15-minute launch call or chat with a Business Process Manager. No payment, no pressure — just a clear answer for your business type."
+      >
+        <HeroFact value="Free" label="15-minute launch call" />
+        <HeroFact value="~15 min" label="typical chat reply" />
+        <HeroFact value="Mon–Sat" label="9 AM – 8 PM IST" />
+      </PageHero>
+
+      <section aria-labelledby="contact-heading">
+        <div className="section-heading">
+          <span className="eyebrow">Talk to us</span>
+          <h2 id="contact-heading">Pick whatever is easiest for you</h2>
+          <p>
+            One chat for everything, or send the form and we will get back the
+            same working day.
+          </p>
+        </div>
+
+        <div className="support-layout">
+          <div className="support-channels">
+            <article className="support-card">
+              <span className="idea-emoji">📬</span>
+              <div>
+                <h4>Reach us directly</h4>
+                <ul className="vault-list contact-list">
+                  <li className="vault-item">
+                    <div>
+                      <strong>Email</strong>
+                      <span>hello@bizlaunch.in · same working day</span>
+                    </div>
+                  </li>
+                  <li className="vault-item">
+                    <div>
+                      <strong>Phone / WhatsApp</strong>
+                      <span>
+                        +91 90000 00000 · placeholder number until launch
+                      </span>
+                    </div>
+                  </li>
+                  <li className="vault-item">
+                    <div>
+                      <strong>Where we are</strong>
+                      <span>
+                        Kolkata &amp; Mathura (first test cities) · pan-India
+                        online
+                      </span>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+            </article>
+
+            {supportChannels.map((channel) => (
+              <article className="support-card" key={channel.id}>
+                <span className="idea-emoji">{channel.emoji}</span>
+                <div>
+                  <h4>{channel.name}</h4>
+                  <p className="support-detail">{channel.detail}</p>
+                  <p className="support-availability">
+                    {channel.availability}
+                  </p>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <SupportForm />
+        </div>
+      </section>
+    </div>
+  )
+}
