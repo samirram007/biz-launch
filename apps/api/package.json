@@ -1,10 +1,13 @@
 {
     "$schema": "https://www.schemastore.org/package.json",
+    "name": "@bizlaunch/api",
     "private": true,
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "serve": "php artisan serve",
+        "test": "php artisan test"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

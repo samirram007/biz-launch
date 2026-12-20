@@ -1,15 +1,18 @@
 {
-  "name": "bizlaunch-frontend",
+  "name": "bizlaunch",
   "private": true,
   "version": "0.1.0",
   "packageManager": "pnpm@12.10.1",
   "scripts": {
     "dev:web": "pnpm --filter @bizlaunch/web dev",
     "dev:admin": "pnpm --filter @bizlaunch/admin dev",
+    "dev:api": "pnpm --filter @bizlaunch/api serve",
     "build": "pnpm -r --if-present build",
     "build:web": "pnpm --filter @bizlaunch/web build",
     "build:admin": "pnpm --filter @bizlaunch/admin build",
+    "build:api": "pnpm --filter @bizlaunch/api build",
     "typecheck": "pnpm -r --if-present typecheck",
-    "sitemap": "pnpm --filter @bizlaunch/web sitemap"
+    "sitemap": "pnpm --filter @bizlaunch/web sitemap",
+    "test:api": "pnpm --filter @bizlaunch/api test"
   }
 }

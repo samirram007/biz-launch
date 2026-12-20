@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const dataDir = resolve(root, '../../../api/database/data')
+const dataDir = resolve(root, '../api/database/data')
 const siteUrl = (process.env.VITE_SITE_URL ?? 'https://bizlaunch.in').replace(/\/$/, '')
 
 function readJson(name) {
