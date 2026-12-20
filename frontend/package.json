@@ -1,0 +1,15 @@
+{
+  "name": "bizlaunch-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.10.1",
+  "scripts": {
+    "dev:web": "pnpm --filter @bizlaunch/web dev",
+    "dev:admin": "pnpm --filter @bizlaunch/admin dev",
+    "build": "pnpm -r --if-present build",
+    "build:web": "pnpm --filter @bizlaunch/web build",
+    "build:admin": "pnpm --filter @bizlaunch/admin build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "sitemap": "pnpm --filter @bizlaunch/web sitemap"
+  }
+}
