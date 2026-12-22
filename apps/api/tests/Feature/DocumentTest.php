@@ -114,8 +114,20 @@ class DocumentTest extends TestCase
             'folder_id' => null,
         ])->assertOk()->assertJsonPath('data.folderId', null);
 
-        // Outsider cannot access.
+        // Outsider cannot access, list, preview, download, move or delete.
         $this->withJwt($outsider)->getJson('/api/v1/documents/'.$documentId)
+            ->assertForbidden();
+        $this->withJwt($outsider)->getJson('/api/v1/documents')
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+        $this->withJwt($outsider)->get('/api/v1/documents/'.$documentId.'/download')
+            ->assertForbidden();
+        $this->withJwt($outsider)->get('/api/v1/documents/'.$documentId.'/preview')
+            ->assertForbidden();
+        $this->withJwt($outsider)->postJson('/api/v1/documents/'.$documentId.'/move', [
+            'folder_id' => null,
+        ])->assertForbidden();
+        $this->withJwt($outsider)->deleteJson('/api/v1/documents/'.$documentId)
             ->assertForbidden();
 
         // Viewer permission: can read, cannot rename or delete.
@@ -130,6 +142,15 @@ class DocumentTest extends TestCase
             ->assertJsonPath('data.role', 'viewer');
         $this->withJwt($viewer)->putJson('/api/v1/documents/'.$documentId, [
             'name' => 'Viewer Rename.pdf',
+        ])->assertForbidden();
+        $this->withJwt($viewer)->postJson('/api/v1/documents/'.$documentId.'/permissions', [
+            'email' => 'outsider@example.com',
+            'level' => 'viewer',
+        ])->assertForbidden();
+        $this->withJwt($viewer)->getJson('/api/v1/documents/'.$documentId.'/shares')
+            ->assertForbidden();
+        $this->withJwt($viewer)->postJson('/api/v1/documents/'.$documentId.'/shares', [
+            'permission' => 'view',
         ])->assertForbidden();
 
         // Editor permission: can rename and copy, cannot move or delete.
@@ -169,6 +190,9 @@ class DocumentTest extends TestCase
             ->assertJsonPath('data.canDownload', false);
         $this->get('/api/v1/shares/'.$viewToken.'/preview')->assertOk();
         $this->get('/api/v1/shares/'.$viewToken.'/download')->assertForbidden();
+        $this->patchJson('/api/v1/shares/'.$viewToken, [
+            'name' => 'View link cannot edit.pdf',
+        ])->assertForbidden();
 
         $downloadShare = $this->withJwt($owner)->postJson('/api/v1/documents/'.$documentId.'/shares', [
             'permission' => 'download',

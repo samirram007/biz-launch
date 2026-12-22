@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { getApiErrorMessage } from '../lib/api'
+import { PageError } from '../components/QueryState'
+import { SkeletonRows } from '../components/Skeleton'
 import { useSearchResults } from '../lib/community'
 import { Seo } from '../lib/seo'
 
@@ -68,9 +69,14 @@ function SearchPage() {
           Type at least two characters to see results.
         </p>
       ) : resultsQuery.isLoading ? (
-        <p className="result-count">Searching…</p>
+        <SkeletonRows count={4} label="Searching…" />
       ) : resultsQuery.isError ? (
-        <p className="form-error">{getApiErrorMessage(resultsQuery.error)}</p>
+        <PageError
+          embedded
+          error={resultsQuery.error}
+          onRetry={() => resultsQuery.refetch()}
+          title="Search is not available right now."
+        />
       ) : !data || data.total === 0 ? (
         <div className="empty-state">
           <h3>No results found for “{q}”.</h3>

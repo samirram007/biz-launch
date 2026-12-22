@@ -1,5 +1,9 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { AuthPanel } from '../components/AuthPanel'
+import { CalendarDays, FileText, MessageSquare, Star } from 'lucide-react'
+import { ChangePasswordForm, ProfileForm } from '../components/AccountForms'
+import { PageError } from '../components/QueryState'
+import { RequireAuth } from '../components/RequireAuth'
+import { SkeletonRows } from '../components/Skeleton'
 import { getApiErrorMessage } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import {
@@ -13,37 +17,34 @@ export const Route = createFileRoute('/account')({
   component: AccountPage,
 })
 
+function bookingNextStep(status: string): string {
+  switch (status) {
+    case 'pending':
+      return 'Next step: we will call you on WhatsApp to confirm your free launch call.'
+    case 'confirmed':
+      return 'Next step: your consultant will call you at the agreed time.'
+    case 'completed':
+      return 'Done. Your documents and takeaway notes are in your Document Vault.'
+    case 'cancelled':
+      return 'This booking was cancelled. You can book again any time.'
+    default:
+      return ''
+  }
+}
+
 function AccountPage() {
-  const { user, loading, logout } = useAuth()
+  return (
+    <RequireAuth>
+      <AccountContent />
+    </RequireAuth>
+  )
+}
+
+function AccountContent() {
+  const { user, logout } = useAuth()
   const bookingsQuery = useBookings(Boolean(user))
   const testimonialsQuery = useMyTestimonials(Boolean(user))
   const cancelBooking = useCancelBooking()
-
-  if (loading) {
-    return (
-      <div className="container page">
-        <div className="empty-state" role="status" aria-live="polite">
-          <h3>Loading your account…</h3>
-        </div>
-      </div>
-    )
-  }
-
-  if (!user) {
-    return (
-      <div className="container page">
-        <Seo
-          title="Your account"
-          description="Sign in to manage package bookings, testimonials and shared documents."
-          path="/account"
-          robots="noindex, nofollow"
-        />
-        <div className="auth-page">
-          <AuthPanel title="Sign in to your account" />
-        </div>
-      </div>
-    )
-  }
 
   const bookings = bookingsQuery.data ?? []
   const testimonials = testimonialsQuery.data ?? []
@@ -59,23 +60,43 @@ function AccountPage() {
 
       <div className="account-layout">
         <section className="account-card account-profile">
-          <span className="eyebrow">Account</span>
-          <h1>Hello, {user.name}</h1>
-          <p className="account-email">{user.email}</p>
-          <div className="account-actions">
+          <span className="eyebrow">Account overview</span>
+          <h1>Hello, {user?.name}</h1>
+          <p className="account-email">{user?.email}</p>
+          <div className="account-header-actions">
             <Link to="/book" className="btn btn-primary">
+              <CalendarDays size={18} aria-hidden="true" />
               Book a package
             </Link>
-            <Link to="/community" className="btn btn-ghost">
-              Community documents
+            <Link to="/documents" className="btn btn-ghost">
+              <FileText size={18} aria-hidden="true" />
+              My documents
             </Link>
-            <button type="button" className="btn btn-ghost" onClick={() => void logout()}>
+            <Link to="/community" className="btn btn-ghost">
+              Community
+            </Link>
+            <button
+              type="button"
+              className="btn btn-ghost account-signout"
+              onClick={() => void logout()}
+            >
               Sign out
             </button>
           </div>
         </section>
 
-        <section className="account-card">
+        <nav className="account-nav" aria-label="Account sections">
+          <a href="#profile">Profile</a>
+          <a href="#security">Security</a>
+          <a href="#bookings">Bookings</a>
+          <a href="#testimonials">Testimonials</a>
+          <Link to="/documents">Documents</Link>
+        </nav>
+
+        <ProfileForm />
+        <ChangePasswordForm />
+
+        <section className="account-card" id="bookings">
           <div className="account-card-head">
             <div>
               <span className="eyebrow">Bookings</span>
@@ -86,15 +107,31 @@ function AccountPage() {
             </Link>
           </div>
 
-          {bookingsQuery.isLoading ? (
-            <p className="result-count">Loading bookings…</p>
-          ) : bookingsQuery.isError ? (
-            <p className="form-error">{getApiErrorMessage(bookingsQuery.error)}</p>
-          ) : bookings.length === 0 ? (
-            <p className="result-count">
-              You have no bookings yet. Choose a plan and book a free launch
-              call.
+          {cancelBooking.isError && (
+            <p className="form-error" role="alert">
+              {getApiErrorMessage(cancelBooking.error)}
             </p>
+          )}
+          {bookingsQuery.isLoading ? (
+            <SkeletonRows count={2} label="Loading bookings…" />
+          ) : bookingsQuery.isError ? (
+            <PageError
+              embedded
+              error={bookingsQuery.error}
+              onRetry={() => bookingsQuery.refetch()}
+              title="We could not load your bookings."
+            />
+          ) : bookings.length === 0 ? (
+            <div className="empty-state">
+              <h3>No bookings yet</h3>
+              <p>
+                Choose a plan and book a free launch call. Nothing to pay until
+                you approve a fixed quote.
+              </p>
+              <Link to="/packages" className="btn btn-primary">
+                See plans
+              </Link>
+            </div>
           ) : (
             <div className="account-list">
               {bookings.map((booking) => (
@@ -124,19 +161,32 @@ function AccountPage() {
                         Booked {new Date(booking.createdAt).toLocaleString()}
                       </p>
                     )}
+                    {bookingNextStep(booking.status) && (
+                      <p
+                        className={`booking-next ${
+                          booking.status === 'cancelled' ? 'is-cancelled' : ''
+                        }`}
+                      >
+                        {bookingNextStep(booking.status)}
+                      </p>
+                    )}
                   </div>
                   {booking.status === 'pending' && (
                     <button
                       type="button"
                       className="btn btn-ghost"
-                      disabled={cancelBooking.isPending}
                       onClick={() => {
-                        if (window.confirm('Cancel this booking?')) {
-                          void cancelBooking.mutateAsync(booking.id)
+                        if (
+                          window.confirm(
+                            `Cancel your booking for ${booking.packageName}?`,
+                          )
+                        ) {
+                          cancelBooking.mutate(booking.id)
                         }
                       }}
+                      disabled={cancelBooking.isPending}
                     >
-                      Cancel
+                      Cancel booking
                     </button>
                   )}
                 </article>
@@ -145,21 +195,30 @@ function AccountPage() {
           )}
         </section>
 
-        <section className="account-card">
+        <section className="account-card" id="testimonials">
           <div className="account-card-head">
             <div>
               <span className="eyebrow">Testimonials</span>
               <h2>My testimonials</h2>
             </div>
             <Link to="/testimonials" className="btn btn-ghost">
+              <MessageSquare size={18} aria-hidden="true" />
               Write a testimonial
             </Link>
           </div>
           {testimonialsQuery.isLoading ? (
-            <p className="result-count">Loading testimonials…</p>
+            <SkeletonRows count={2} label="Loading testimonials…" />
+          ) : testimonialsQuery.isError ? (
+            <PageError
+              embedded
+              error={testimonialsQuery.error}
+              onRetry={() => testimonialsQuery.refetch()}
+              title="We could not load your testimonials."
+            />
           ) : testimonials.length === 0 ? (
             <p className="result-count">
-              You have not written a testimonial yet.
+              <Star size={14} aria-hidden="true" /> You have not written a
+              testimonial yet.
             </p>
           ) : (
             <div className="account-list">
@@ -173,7 +232,12 @@ function AccountPage() {
                       </span>
                     </div>
                     <p>{item.body}</p>
-                    <p className="account-muted">{'★'.repeat(item.rating)}</p>
+                    <p
+                      className="account-muted"
+                      aria-label={`${item.rating} out of 5 stars`}
+                    >
+                      {'★'.repeat(item.rating)}
+                    </p>
                   </div>
                 </article>
               ))}

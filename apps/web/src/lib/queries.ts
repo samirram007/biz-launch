@@ -12,6 +12,7 @@ import type {
   BusinessListMeta,
   BusinessQuery,
   BusinessSummary,
+  DemoProgressData,
   DemoProject,
   EffortMode,
   EffortQuiz,
@@ -27,6 +28,7 @@ import type {
   ProductQuery,
   ProductSummary,
   RoadmapPhase,
+  RoadmapProgressData,
   SupportChannel,
   SupportRequestPayload,
   SupportRequestResponse,
@@ -201,6 +203,56 @@ export function useSupportChannels() {
     queryKey: queryKeys.supportChannels(),
     queryFn: () => getData<SupportChannel[]>('/support/channels'),
     staleTime: 10 * 60 * 1000,
+  })
+}
+
+export function useRoadmapProgress(enabled: boolean) {
+  return useQuery({
+    queryKey: ['roadmap', 'progress'] as const,
+    queryFn: () => getData<RoadmapProgressData>('/roadmap/progress'),
+    enabled,
+    staleTime: 0,
+  })
+}
+
+export function useSaveRoadmapProgress() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (done: string[]) => {
+      const response = await api.put<DataEnvelope<RoadmapProgressData>>(
+        '/roadmap/progress',
+        { done },
+      )
+      return response.data.data
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(['roadmap', 'progress'], data)
+    },
+  })
+}
+
+export function useDemoProgress(enabled: boolean) {
+  return useQuery({
+    queryKey: ['demo', 'progress'] as const,
+    queryFn: () => getData<DemoProgressData>('/demo/progress'),
+    enabled,
+    staleTime: 0,
+  })
+}
+
+export function useSaveDemoProgress() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (payload: DemoProgressData) => {
+      const response = await api.put<DataEnvelope<DemoProgressData>>(
+        '/demo/progress',
+        payload,
+      )
+      return response.data.data
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(['demo', 'progress'], data)
+    },
   })
 }
 

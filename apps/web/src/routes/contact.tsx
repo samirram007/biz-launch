@@ -1,5 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { HeroFact, PageHero } from '../components/PageHero'
+import { Mail } from 'lucide-react'
+import { SkeletonRows } from '../components/Skeleton'
 import { SupportForm } from '../components/SupportForm'
 import { useSupportChannels } from '../lib/queries'
 import { Seo, absoluteUrl } from '../lib/seo'
@@ -49,7 +51,9 @@ function ContactPage() {
         <div className="support-layout">
           <div className="support-channels">
             <article className="support-card">
-              <span className="idea-emoji">📬</span>
+              <span className="support-icon">
+                <Mail size={20} aria-hidden="true" />
+              </span>
               <div>
                 <h4>Reach us directly</h4>
                 <ul className="vault-list contact-list">
@@ -63,7 +67,8 @@ function ContactPage() {
                     <div>
                       <strong>Phone / WhatsApp</strong>
                       <span>
-                        +91 90000 00000 · placeholder number until launch
+                        Our phone and WhatsApp number will be published here at
+                        launch. Until then, use email or the form.
                       </span>
                     </div>
                   </li>
@@ -81,9 +86,7 @@ function ContactPage() {
             </article>
 
             {channelsQuery.isLoading && (
-              <p className="result-count" role="status">
-                Loading support channels…
-              </p>
+              <SkeletonRows count={2} label="Loading support channels…" />
             )}
             {!channelsQuery.isLoading &&
               supportChannels.map((channel) => (

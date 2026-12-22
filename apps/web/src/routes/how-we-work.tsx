@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { HeroFact, PageHero } from '../components/PageHero'
-import { PageError } from '../components/QueryState'
+import { PageError, PageLoading } from '../components/QueryState'
 import { useOperationsPlaybook } from '../lib/queries'
 import { Seo, absoluteUrl } from '../lib/seo'
 
@@ -16,13 +16,7 @@ function OperationsPage() {
   const playbookQuery = useOperationsPlaybook()
 
   if (playbookQuery.isLoading) {
-    return (
-      <div className="container page">
-        <div className="empty-state" role="status" aria-live="polite">
-          <h3>Loading how we work…</h3>
-        </div>
-      </div>
-    )
+    return <PageLoading label="Loading how we work…" />
   }
 
   if (playbookQuery.isError) {

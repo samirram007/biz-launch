@@ -227,6 +227,51 @@ class CommunityTest extends TestCase
         $this->assertDatabaseMissing('comments', ['id' => $commentId]);
     }
 
+    public function test_community_writes_require_login_and_mine_returns_own_testimonials(): void
+    {
+        $userToken = $this->registerUser('Mine User', 'mine@example.com');
+        $otherToken = $this->registerUser('Other Mine User', 'other-mine@example.com');
+        $business = Business::query()->firstOrFail();
+
+        // Guests cannot post anything in the community.
+        $this->freshRequest();
+        $this->flushHeaders();
+        $this->postJson('/api/v1/testimonials', [
+            'rating' => 5,
+            'body' => 'A guest testimonial body that must be rejected.',
+        ])->assertUnauthorized();
+        $this->postJson('/api/v1/comments', [
+            'target_type' => 'business',
+            'target_id' => $business->id,
+            'body' => 'A guest comment that must be rejected.',
+        ])->assertUnauthorized();
+        $this->post('/api/v1/community/documents', [
+            'file' => UploadedFile::fake()->create('guest-guide.pdf', 10, 'application/pdf'),
+        ], ['Accept' => 'application/json'])->assertUnauthorized();
+        $this->getJson('/api/v1/testimonials/mine')->assertUnauthorized();
+
+        $this->withJwt($userToken)->postJson('/api/v1/testimonials', [
+            'rating' => 4,
+            'title' => 'Mine',
+            'body' => 'My own testimonial body for the account page.',
+        ])->assertCreated();
+        $this->withJwt($otherToken)->postJson('/api/v1/testimonials', [
+            'rating' => 3,
+            'title' => 'Other',
+            'body' => 'Another testimonial body for the account page.',
+        ])->assertCreated();
+
+        $this->withJwt($userToken)->getJson('/api/v1/testimonials/mine')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.title', 'Mine');
+
+        $this->withJwt($otherToken)->getJson('/api/v1/testimonials/mine')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.title', 'Other');
+    }
+
     public function test_community_documents_and_search(): void
     {
         $userToken = $this->registerUser('Sharer', 'sharer@example.com');

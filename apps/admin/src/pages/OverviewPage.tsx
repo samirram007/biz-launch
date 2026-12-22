@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { getApiErrorMessage } from '../lib/api'
 import { useDashboard, useFlushCache } from '../lib/queries'
+import { AdminError, AdminLoading } from '../components/States'
 
 export function OverviewPage() {
   const dashboard = useDashboard()
@@ -20,14 +21,20 @@ export function OverviewPage() {
   }
 
   if (dashboard.isLoading) {
-    return <div className="card">Loading dashboard…</div>
+    return (
+      <div className="card">
+        <AdminLoading label="Loading dashboard…" />
+      </div>
+    )
   }
 
   if (dashboard.isError) {
     return (
-      <div className="notice is-error" role="alert">
-        {getApiErrorMessage(dashboard.error)}
-      </div>
+      <AdminError
+        error={dashboard.error}
+        onRetry={() => dashboard.refetch()}
+        title="We could not load the dashboard."
+      />
     )
   }
 
@@ -97,7 +104,10 @@ export function OverviewPage() {
           <h2>Recent support requests</h2>
         </div>
         {data.recentSupportRequests.length === 0 ? (
-          <p className="muted">No support requests yet.</p>
+          <p className="muted">
+            No support requests yet. New messages from the contact and answers
+            pages will appear here.
+          </p>
         ) : (
           <div className="stack">
             {data.recentSupportRequests.map((ticket) => (

@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { HeroFact, PageHero } from '../../components/PageHero'
 import { PageError } from '../../components/QueryState'
+import { SkeletonCards } from '../../components/Skeleton'
 import { productCategoryLabels } from '../../lib/labels'
 import { useProducts } from '../../lib/queries'
 import { Seo, absoluteUrl } from '../../lib/seo'
@@ -120,6 +121,7 @@ function ProductsPage() {
           <button
             type="button"
             className={`chip ${!category ? 'is-active' : ''}`}
+            aria-pressed={!category}
             onClick={() => updateSearch({ q: search.q, category: undefined })}
           >
             All
@@ -129,6 +131,7 @@ function ProductsPage() {
               key={item}
               type="button"
               className={`chip ${category === item ? 'is-active' : ''}`}
+              aria-pressed={category === item}
               onClick={() => updateSearch({ q: search.q, category: item })}
             >
               {productCategoryLabels[item]}
@@ -139,16 +142,17 @@ function ProductsPage() {
 
       {listQuery.isError ? (
         <PageError
+          embedded
           error={listQuery.error}
           onRetry={() => listQuery.refetch()}
           title="We could not load the product catalog."
         />
+      ) : listQuery.isLoading ? (
+        <SkeletonCards count={6} label="Loading products…" />
       ) : (
         <>
           <p className="result-count" aria-live="polite">
-            {listQuery.isLoading
-              ? 'Loading products…'
-              : `Showing ${products.length} of ${totalProducts} products`}
+            Showing {products.length} of {totalProducts} products
           </p>
 
           {comparedProducts.length >= 2 && (
@@ -222,7 +226,7 @@ function ProductsPage() {
             </section>
           )}
 
-          {!listQuery.isLoading && products.length === 0 ? (
+          {products.length === 0 ? (
             <div className="empty-state">
               <h3>No products match that filter.</h3>
               <button

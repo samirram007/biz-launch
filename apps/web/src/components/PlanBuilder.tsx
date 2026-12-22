@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { usePlanBuilder, useProducts } from '../lib/queries'
 import { PageError } from './QueryState'
+import { SkeletonRows } from './Skeleton'
 import { productCategoryLabels } from '../lib/labels'
 import type { CompanyStructureId } from '../data/schemas'
 
@@ -29,16 +30,13 @@ export function PlanBuilder() {
   }, [initialized, planQuery.data])
 
   if (planQuery.isLoading || productsQuery.isLoading) {
-    return (
-      <p className="result-count" role="status" aria-live="polite">
-        Loading plan builder…
-      </p>
-    )
+    return <SkeletonRows count={3} label="Loading plan builder…" />
   }
 
   if (planQuery.isError) {
     return (
       <PageError
+        embedded
         error={planQuery.error}
         onRetry={() => planQuery.refetch()}
         title="We could not load the plan builder."
@@ -49,6 +47,7 @@ export function PlanBuilder() {
   if (productsQuery.isError) {
     return (
       <PageError
+        embedded
         error={productsQuery.error}
         onRetry={() => productsQuery.refetch()}
         title="We could not load the products."
@@ -169,17 +168,23 @@ export function PlanBuilder() {
             role="group"
             aria-label="Product presets"
           >
-            {presets.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                className="chip"
-                title={preset.description}
-                onClick={() => applyPreset(preset.productIds)}
-              >
-                {preset.emoji} {preset.name}
-              </button>
-            ))}
+            {presets.map((preset) => {
+              const presetActive =
+                selectedIds.length === preset.productIds.length &&
+                preset.productIds.every((id) => selectedIds.includes(id))
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  className={`chip ${presetActive ? 'is-active' : ''}`}
+                  title={preset.description}
+                  aria-pressed={presetActive}
+                  onClick={() => applyPreset(preset.productIds)}
+                >
+                  {preset.emoji} {preset.name}
+                </button>
+              )
+            })}
           </div>
           <div className="plan-product-grid">
             {products.map((product) => {

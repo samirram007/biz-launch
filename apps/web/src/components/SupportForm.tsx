@@ -111,9 +111,11 @@ export function SupportForm() {
             placeholder="Anita Sharma"
             value={values.name}
             onChange={(event) => updateField('name', event.target.value)}
+            aria-invalid={Boolean(errors.name)}
+            aria-describedby={errors.name ? 'support-name-error' : undefined}
           />
           {errors.name && (
-            <span className="form-error" role="alert">
+            <span className="form-error" id="support-name-error" role="alert">
               {errors.name}
             </span>
           )}
@@ -125,13 +127,16 @@ export function SupportForm() {
             id="support-email"
             name="email"
             type="email"
+            inputMode="email"
             autoComplete="email"
             placeholder="you@business.in"
             value={values.email}
             onChange={(event) => updateField('email', event.target.value)}
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? 'support-email-error' : undefined}
           />
           {errors.email && (
-            <span className="form-error" role="alert">
+            <span className="form-error" id="support-email-error" role="alert">
               {errors.email}
             </span>
           )}
@@ -170,9 +175,17 @@ export function SupportForm() {
           placeholder="Tell us about your business and what you need help with…"
           value={values.message}
           onChange={(event) => updateField('message', event.target.value)}
+          aria-invalid={Boolean(errors.message)}
+          aria-describedby={
+            errors.message ? 'support-message-error' : undefined
+          }
         />
         {errors.message && (
-          <span className="form-error" role="alert">
+          <span
+            className="form-error"
+            id="support-message-error"
+            role="alert"
+          >
             {errors.message}
           </span>
         )}

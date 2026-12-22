@@ -1,5 +1,17 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
+import {
+  Building2,
+  Headphones,
+  MessagesSquare,
+  Package,
+  ShieldCheck,
+  Sparkles,
+  Store,
+  type LucideIcon,
+} from 'lucide-react'
 import { CategoryPill } from '../components/IdeaBlocks'
+import { PageError } from '../components/QueryState'
+import { SkeletonCards } from '../components/Skeleton'
 import { useIdeas } from '../lib/queries'
 import { Seo, SITE_NAME, SITE_URL } from '../lib/seo'
 
@@ -25,63 +37,96 @@ const modelStages = [
   },
 ]
 
+const howItWorks = [
+  {
+    step: '1',
+    title: 'Find your plan',
+    text: 'Choose Zero Effort, Guided or Self. Nothing to pay to explore.',
+    minutes: '5 min',
+  },
+  {
+    step: '2',
+    title: 'Free launch call',
+    text: 'We confirm the scope and send a fixed quote in writing.',
+    minutes: '15 min',
+  },
+  {
+    step: '3',
+    title: 'Share KYC',
+    text: 'One simple checklist with your consultant. No office visits.',
+    minutes: 'About 30 min',
+  },
+  {
+    step: '4',
+    title: 'We build and run it',
+    text: 'Track every step in your dashboard. Take over whenever you want.',
+    minutes: '0 min',
+  },
+]
+
 const effortModes = [
   { name: 'Zero Effort', owner: '2–3 hrs', note: 'We do 95% of the work' },
   { name: 'Guided Effort', owner: '8–10 hrs', note: 'Calls + checklists' },
   { name: 'Self Effort', owner: '20+ hrs', note: 'Templates + 1 doubt call' },
 ]
 
-const quickLinks = [
+const quickLinks: Array<{
+  to: string
+  icon: LucideIcon
+  title: string
+  text: string
+  cta: string
+}> = [
   {
     to: '/products',
-    emoji: '🛍️',
+    icon: Store,
     title: 'First 10 products',
     text: 'Flipkart-style listings — price, delivery time, inclusions, seller rating and reviews.',
     cta: 'Browse products',
   },
   {
     to: '/packages',
-    emoji: '🧭',
+    icon: Package,
     title: 'Plans & effort modes',
     text: 'Zero Effort, Guided or Self — see what’s included, how long it takes and which fits you best.',
     cta: 'See plans',
   },
   {
     to: '/demo',
-    emoji: '📱',
+    icon: Sparkles,
     title: 'Owner dashboard demo',
     text: 'Timeline tracker, effort meter, smart suggestions, document vault and consultant chat.',
     cta: 'Open demo',
   },
   {
     to: '/answers',
-    emoji: '💬',
+    icon: MessagesSquare,
     title: 'Answers, community & support',
     text: 'FAQs, founder community questions and a direct line to a real consultant.',
     cta: 'Get answers',
   },
   {
     to: '/businesses',
-    emoji: '🌱',
+    icon: Building2,
     title: '200 small business ideas',
     text: 'Ground-level ideas across local, food, agriculture, supply chain, import/export and digital — with daily earnings, risks and first steps.',
     cta: 'Explore businesses',
   },
   {
     to: '/how-we-work',
-    emoji: '🔍',
+    icon: ShieldCheck,
     title: 'Transparency, research & operations',
     text: 'Our transparency promises beside our priorities, the full research plan and how we operate every day.',
     cta: 'See how we work',
   },
   {
     to: '/contact',
-    emoji: '📞',
+    icon: Headphones,
     title: 'Talk to us',
     text: 'Send a question, book a free launch call or chat with a Business Process Manager.',
     cta: 'Contact us',
   },
-] as const
+]
 
 function HomePage() {
   const ideasQuery = useIdeas()
@@ -113,23 +158,21 @@ function HomePage() {
       <section className="hero">
         <div className="container hero-inner">
           <div className="hero-copy">
-            <span className="eyebrow">India · Business setup OS · 2027</span>
+            <span className="eyebrow">Business setup in India</span>
             <h1>
-              Launch a business with <span>zero effort</span> and full
-              transparency.
+              We set up and run your business. <span>You take over any time.</span>
             </h1>
             <p className="hero-lead">
-              A Flipkart for business setup and management. Buyers get
-              registration, compliance, website, CRM/ERP and ongoing back-office
-              as clear packages — with a timeline and effort meter they can
-              actually see.
+              Registration, GST, bank account, website, CRM and accounting —
+              handled by one team and one consultant. You give about 3 hours in
+              total. We do the rest in the background.
             </p>
             <div className="hero-actions">
-              <Link to="/ideas" className="btn btn-primary">
-                Explore all 15 sections
+              <Link to="/packages" className="btn btn-primary">
+                Find my package
               </Link>
-              <Link to="/roadmap" className="btn btn-ghost">
-                View 2027 roadmap
+              <Link to="/demo" className="btn btn-ghost">
+                See the live demo
               </Link>
             </div>
             <ul className="hero-trust">
@@ -174,6 +217,27 @@ function HomePage() {
             </div>
           </div>
         </div>
+      </section>
+
+      <section className="section container" aria-labelledby="how-heading">
+        <div className="section-heading">
+          <span className="eyebrow">How it works</span>
+          <h2 id="how-heading">Four simple steps. One team does the work.</h2>
+        </div>
+        <ol className="how-grid">
+          {howItWorks.map((item) => (
+            <li className="how-card" key={item.step}>
+              <span className="how-step">{item.step}</span>
+              <div>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
+                <span className="how-minutes">
+                  Your time: {item.minutes}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section className="section container">
@@ -261,14 +325,19 @@ function HomePage() {
           </p>
         </div>
         <div className="quick-grid">
-          {quickLinks.map((item) => (
-            <Link key={item.to} to={item.to} className="quick-card">
-              <span className="quick-emoji">{item.emoji}</span>
-              <h3>{item.title}</h3>
-              <p>{item.text}</p>
-              <span className="quick-cta">{item.cta} →</span>
-            </Link>
-          ))}
+          {quickLinks.map((item) => {
+            const Icon = item.icon
+            return (
+              <Link key={item.to} to={item.to} className="quick-card">
+                <span className="quick-emoji">
+                  <Icon size={22} aria-hidden="true" />
+                </span>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
+                <span className="quick-cta">{item.cta} →</span>
+              </Link>
+            )
+          })}
         </div>
       </section>
 
@@ -282,15 +351,14 @@ function HomePage() {
             Open the full index →
           </Link>
         </div>
-        {ideasQuery.isLoading && (
-          <p className="result-count" role="status">
-            Loading idea sections…
-          </p>
-        )}
+        {ideasQuery.isLoading && <SkeletonCards count={6} label="Loading idea sections…" />}
         {ideasQuery.isError && (
-          <p className="result-count" role="alert">
-            Could not load idea sections right now.
-          </p>
+          <PageError
+            embedded
+            error={ideasQuery.error}
+            onRetry={() => ideasQuery.refetch()}
+            title="We could not load the idea sections."
+          />
         )}
         {!ideasQuery.isLoading && !ideasQuery.isError && (
           <div className="idea-grid">

@@ -1,5 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from '@tanstack/react-router'
+import { z } from 'zod'
+import { PageError } from './QueryState'
+import { SkeletonRows } from './Skeleton'
 import { getApiErrorMessage } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import {
@@ -7,6 +10,14 @@ import {
   useSubmitComment,
   type CommentTarget,
 } from '../lib/community'
+
+const commentSchema = z.object({
+  body: z
+    .string()
+    .trim()
+    .min(2, 'Write at least 2 characters.')
+    .max(2000, 'Keep your comment under 2000 characters.'),
+})
 
 export function CommentsSection({
   targetType,
@@ -21,6 +32,7 @@ export function CommentsSection({
   const commentsQuery = useComments(targetType, targetId)
   const submitComment = useSubmitComment()
   const [body, setBody] = useState('')
+  const [bodyError, setBodyError] = useState('')
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
@@ -30,11 +42,17 @@ export function CommentsSection({
     event.preventDefault()
     setError('')
     setMessage('')
+    const parsed = commentSchema.safeParse({ body })
+    if (!parsed.success) {
+      setBodyError(parsed.error.issues[0]?.message ?? 'Write a short comment.')
+      return
+    }
+    setBodyError('')
     try {
       await submitComment.mutateAsync({
         target_type: targetType,
         ...(targetId ? { target_id: targetId } : {}),
-        body: body.trim(),
+        body: parsed.data.body,
       })
       setBody('')
       setMessage('Comment posted.')
@@ -57,7 +75,14 @@ export function CommentsSection({
 
       <div className="comments-list">
         {commentsQuery.isLoading ? (
-          <p className="result-count">Loading comments…</p>
+          <SkeletonRows count={2} label="Loading comments…" />
+        ) : commentsQuery.isError ? (
+          <PageError
+            embedded
+            error={commentsQuery.error}
+            onRetry={() => commentsQuery.refetch()}
+            title="We could not load comments."
+          />
         ) : comments.length === 0 ? (
           <p className="result-count">Be the first to share your view.</p>
         ) : (
@@ -86,22 +111,40 @@ export function CommentsSection({
             id={`comment-${targetType}-${targetId ?? 'main'}`}
             rows={3}
             value={body}
-            onChange={(event) => setBody(event.target.value)}
+            onChange={(event) => {
+              setBody(event.target.value)
+              if (bodyError) setBodyError('')
+            }}
             placeholder="Write a helpful comment…"
             required
-            minLength={2}
-            maxLength={2000}
+            aria-invalid={Boolean(bodyError)}
+            aria-describedby={
+              bodyError ? `comment-error-${targetType}` : undefined
+            }
           />
+          {bodyError && (
+            <p
+              className="form-error"
+              id={`comment-error-${targetType}`}
+              role="alert"
+            >
+              {bodyError}
+            </p>
+          )}
           {error && (
             <p className="form-error" role="alert">
               {error}
             </p>
           )}
-          {message && <p className="form-note">{message}</p>}
+          {message && (
+            <p className="form-note" role="status" aria-live="polite">
+              {message}
+            </p>
+          )}
           <button
             type="submit"
             className="btn btn-primary"
-            disabled={submitComment.isPending || body.trim().length < 2}
+            disabled={submitComment.isPending}
           >
             {submitComment.isPending ? 'Posting…' : 'Post comment'}
           </button>

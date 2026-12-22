@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { HeroFact, PageHero } from '../components/PageHero'
 import { SupportForm } from '../components/SupportForm'
-import { PageError } from '../components/QueryState'
+import { PageError, PageLoading } from '../components/QueryState'
 import { faqCategoryLabels } from '../lib/labels'
 import { useAnswers } from '../lib/queries'
 import { Seo } from '../lib/seo'
@@ -18,13 +18,7 @@ function AnswersPage() {
   const answersQuery = useAnswers()
 
   if (answersQuery.isLoading) {
-    return (
-      <div className="container page">
-        <div className="empty-state" role="status" aria-live="polite">
-          <h3>Loading answers…</h3>
-        </div>
-      </div>
-    )
+    return <PageLoading label="Loading answers…" />
   }
 
   if (answersQuery.isError) {
@@ -106,6 +100,7 @@ function AnswersPage() {
             <button
               type="button"
               className={`chip ${!category ? 'is-active' : ''}`}
+              aria-pressed={!category}
               onClick={() => setCategory(undefined)}
             >
               All
@@ -115,6 +110,7 @@ function AnswersPage() {
                 key={item}
                 type="button"
                 className={`chip ${category === item ? 'is-active' : ''}`}
+                aria-pressed={category === item}
                 onClick={() => setCategory(item)}
               >
                 {faqCategoryLabels[item]}

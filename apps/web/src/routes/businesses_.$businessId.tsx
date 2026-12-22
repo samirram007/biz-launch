@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { CommentsSection } from '../components/CommentsSection'
 import { PageError } from '../components/QueryState'
+import { SkeletonDetail } from '../components/Skeleton'
 import { getApiErrorStatus } from '../lib/api'
 import { businessCategoryLabels, formatInr } from '../lib/labels'
 import { useBusiness } from '../lib/queries'
@@ -17,9 +18,7 @@ function BusinessDetailPage() {
   if (businessQuery.isLoading) {
     return (
       <div className="container page">
-        <div className="empty-state" role="status" aria-live="polite">
-          <h3>Loading business idea…</h3>
-        </div>
+        <SkeletonDetail label="Loading business idea…" />
       </div>
     )
   }
@@ -179,6 +178,14 @@ function BusinessDetailPage() {
         </div>
       </section>
 
+      <nav className="detail-jump" aria-label="On this page">
+        <a href="#money-math">Money math</a>
+        <a href="#licences">Licences</a>
+        <a href="#checklist">Checklist</a>
+        <a href="#risks">Risks</a>
+        <a href="#comments">Comments</a>
+      </nav>
+
       <div className="biz-detail-layout">
         <div className="biz-detail-main">
           <section className="biz-panel biz-highlight">
@@ -191,7 +198,7 @@ function BusinessDetailPage() {
             <p>{business.firstStep}</p>
           </section>
 
-          <section className="biz-panel">
+          <section className="biz-panel" id="money-math">
             <h2>Money math</h2>
             <p className="biz-panel-note">
               Ranges are typical ground-level estimates, not a guarantee. Keep
@@ -228,7 +235,7 @@ function BusinessDetailPage() {
             </ul>
           </section>
 
-          <section className="biz-panel">
+          <section className="biz-panel" id="licences">
             <h2>Licences &amp; registrations</h2>
             <p className="biz-panel-note">
               We handle these for you in the setup services linked on this
@@ -250,7 +257,7 @@ function BusinessDetailPage() {
             </div>
           </section>
 
-          <section className="biz-panel">
+          <section className="biz-panel" id="checklist">
             <h2>Setup checklist</h2>
             <ol className="biz-steps">
               {playbook.setupSteps.map((item, index) => (
@@ -284,7 +291,7 @@ function BusinessDetailPage() {
             </div>
           </section>
 
-          <section className="biz-panel">
+          <section className="biz-panel" id="risks">
             <h2>Risks &amp; how to reduce them</h2>
             <div className="biz-risk-list">
               {playbook.risks.map((item) => (
@@ -370,6 +377,14 @@ function BusinessDetailPage() {
         </aside>
       </div>
 
+      <div id="comments" className="biz-comments">
+        <CommentsSection
+          targetType="business"
+          targetId={business.id}
+          title={`Comments on ${business.name}`}
+        />
+      </div>
+
       <section className="section" aria-labelledby="related-biz-heading">
         <div className="section-heading">
           <span className="eyebrow">More like this</span>
@@ -422,11 +437,6 @@ function BusinessDetailPage() {
         </div>
       </section>
 
-      <CommentsSection
-        targetType="business"
-        targetId={business.id}
-        title={`Comments on ${business.name}`}
-      />
     </div>
   )
 }

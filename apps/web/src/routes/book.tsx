@@ -1,9 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { AuthPanel } from '../components/AuthPanel'
-import { PageError } from '../components/QueryState'
+import { FormErrorSummary } from '../components/FormErrorSummary'
+import { PageError, PageLoading } from '../components/QueryState'
+import { RequireAuth } from '../components/RequireAuth'
 import { getApiErrorMessage } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import {
+  bookingSchema,
+  collectBookingFieldErrors,
+  type BookingFieldErrors,
+} from '../lib/bookingSchemas'
 import { useCreateBooking } from '../lib/community'
 import { usePackages } from '../lib/queries'
 import { Seo } from '../lib/seo'
@@ -20,7 +26,15 @@ export const Route = createFileRoute('/book')({
 })
 
 function BookPage() {
-  const { user, loading } = useAuth()
+  return (
+    <RequireAuth>
+      <BookContent />
+    </RequireAuth>
+  )
+}
+
+function BookContent() {
+  const { user } = useAuth()
   const search = Route.useSearch()
   const packagesQuery = usePackages()
   const createBooking = useCreateBooking()
@@ -34,6 +48,7 @@ function BookPage() {
   const [notes, setNotes] = useState('')
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<BookingFieldErrors>({})
 
   useEffect(() => {
     if (user) {
@@ -46,49 +61,8 @@ function BookPage() {
     if (search.package) setPackageId(search.package)
   }, [search.package])
 
-  if (loading) {
-    return (
-      <div className="container page">
-        <div className="empty-state" role="status" aria-live="polite">
-          <h3>Loading…</h3>
-        </div>
-      </div>
-    )
-  }
-
-  if (!user) {
-    return (
-      <div className="container page">
-        <Seo
-          title="Book a package"
-          description="Sign in to book a BizLaunch package and start your business launch call."
-          path="/book"
-          robots="noindex, nofollow"
-        />
-        <div className="book-page">
-          <div className="page-head">
-            <h1>Book your package</h1>
-            <p>
-              Sign in first so we can save your booking and show it in your
-              account.
-            </p>
-          </div>
-          <div className="auth-page">
-            <AuthPanel title="Sign in to book a package" />
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   if (packagesQuery.isLoading) {
-    return (
-      <div className="container page">
-        <div className="empty-state" role="status" aria-live="polite">
-          <h3>Loading packages…</h3>
-        </div>
-      </div>
-    )
+    return <PageLoading label="Loading packages…" />
   }
 
   if (packagesQuery.isError) {
@@ -108,19 +82,29 @@ function BookPage() {
     event.preventDefault()
     setError('')
     setSuccess('')
-    if (!packageId) {
-      setError('Choose a package to book.')
+    const result = bookingSchema.safeParse({
+      package_id: packageId,
+      full_name: fullName,
+      email: email.trim(),
+      phone: phone,
+      business_name: businessName,
+      city: city,
+      notes: notes,
+    })
+    if (!result.success) {
+      setFieldErrors(collectBookingFieldErrors(result.error))
       return
     }
+    setFieldErrors({})
     try {
       const response = await createBooking.mutateAsync({
-        package_id: packageId,
-        full_name: fullName.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
-        business_name: businessName.trim() || undefined,
-        city: city.trim(),
-        notes: notes.trim() || undefined,
+        package_id: result.data.package_id,
+        full_name: result.data.full_name,
+        email: result.data.email,
+        phone: result.data.phone,
+        business_name: result.data.business_name || undefined,
+        city: result.data.city,
+        notes: result.data.notes || undefined,
       })
       setSuccess(
         response.message ??
@@ -150,7 +134,7 @@ function BookPage() {
         </div>
 
         {success ? (
-          <div className="form-success">
+          <div className="form-success" role="status">
             <h3>Booking confirmed as pending</h3>
             <p>{success}</p>
             <div className="account-actions">
@@ -163,8 +147,28 @@ function BookPage() {
             </div>
           </div>
         ) : (
-          <form className="booking-form" onSubmit={handleSubmit}>
-            <fieldset className="booking-package-fieldset">
+          <form className="booking-form" onSubmit={handleSubmit} noValidate>
+            <FormErrorSummary
+              items={[
+                { id: 'booking-name', message: fieldErrors.full_name },
+                { id: 'booking-email', message: fieldErrors.email },
+                { id: 'booking-phone', message: fieldErrors.phone },
+                { id: 'booking-city', message: fieldErrors.city },
+                {
+                  id: 'booking-package-fieldset',
+                  message: fieldErrors.package_id,
+                },
+              ]
+                .filter((item) => Boolean(item.message))
+                .map((item) => ({
+                  id: item.id,
+                  message: item.message as string,
+                }))}
+            />
+            <fieldset
+              className="booking-package-fieldset"
+              id="booking-package-fieldset"
+            >
               <legend>Choose a package</legend>
               <div className="booking-package-options">
                 {packages.map((pkg) => (
@@ -192,49 +196,110 @@ function BookPage() {
               )}
             </fieldset>
 
+            {fieldErrors.package_id && (
+              <p className="form-error" id="booking-package-error" role="alert">
+                {fieldErrors.package_id}
+              </p>
+            )}
             <div className="form-row">
-              <div className="form-field">
+              <div
+                className={`form-field ${
+                  fieldErrors.full_name ? 'has-error' : ''
+                }`}
+              >
                 <label htmlFor="booking-name">Full name</label>
                 <input
                   id="booking-name"
                   type="text"
+                  autoComplete="name"
                   value={fullName}
                   onChange={(event) => setFullName(event.target.value)}
                   required
+                  aria-invalid={Boolean(fieldErrors.full_name)}
+                  aria-describedby={
+                    fieldErrors.full_name ? 'booking-name-error' : undefined
+                  }
                 />
+                {fieldErrors.full_name && (
+                  <p className="form-error" id="booking-name-error" role="alert">
+                    {fieldErrors.full_name}
+                  </p>
+                )}
               </div>
-              <div className="form-field">
+              <div
+                className={`form-field ${
+                  fieldErrors.email ? 'has-error' : ''
+                }`}
+              >
                 <label htmlFor="booking-email">Email</label>
                 <input
                   id="booking-email"
                   type="email"
+                  inputMode="email"
+                  autoComplete="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   required
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={
+                    fieldErrors.email ? 'booking-email-error' : undefined
+                  }
                 />
+                {fieldErrors.email && (
+                  <p className="form-error" id="booking-email-error" role="alert">
+                    {fieldErrors.email}
+                  </p>
+                )}
               </div>
             </div>
             <div className="form-row">
-              <div className="form-field">
+              <div
+                className={`form-field ${
+                  fieldErrors.phone ? 'has-error' : ''
+                }`}
+              >
                 <label htmlFor="booking-phone">Phone / WhatsApp</label>
                 <input
                   id="booking-phone"
                   type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
                   value={phone}
                   onChange={(event) => setPhone(event.target.value)}
                   placeholder="+91 98765 43210"
                   required
+                  aria-invalid={Boolean(fieldErrors.phone)}
+                  aria-describedby={
+                    fieldErrors.phone ? 'booking-phone-error' : undefined
+                  }
                 />
+                {fieldErrors.phone && (
+                  <p className="form-error" id="booking-phone-error" role="alert">
+                    {fieldErrors.phone}
+                  </p>
+                )}
               </div>
-              <div className="form-field">
+              <div
+                className={`form-field ${fieldErrors.city ? 'has-error' : ''}`}
+              >
                 <label htmlFor="booking-city">City</label>
                 <input
                   id="booking-city"
                   type="text"
+                  autoComplete="address-level2"
                   value={city}
                   onChange={(event) => setCity(event.target.value)}
                   required
+                  aria-invalid={Boolean(fieldErrors.city)}
+                  aria-describedby={
+                    fieldErrors.city ? 'booking-city-error' : undefined
+                  }
                 />
+                {fieldErrors.city && (
+                  <p className="form-error" id="booking-city-error" role="alert">
+                    {fieldErrors.city}
+                  </p>
+                )}
               </div>
             </div>
             <div className="form-field">

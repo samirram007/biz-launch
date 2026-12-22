@@ -3,6 +3,7 @@
 namespace App\Modules\Auth\Contracts;
 
 use App\Modules\Auth\Models\User;
+use Illuminate\Http\Request;
 
 interface AuthServiceInterface
 {
@@ -14,9 +15,21 @@ interface AuthServiceInterface
 
     public function me(): ?User;
 
-    public function refresh(): array;
+    public function refresh(Request $request): array;
 
     public function logout(): void;
+
+    /** @param array<string, mixed> $data */
+    public function sendPasswordResetLink(array $data): string;
+
+    /** @param array<string, mixed> $data */
+    public function resetPassword(array $data): string;
+
+    /** @param array<string, mixed> $data */
+    public function updateProfile(User $user, array $data): User;
+
+    /** @param array<string, mixed> $data */
+    public function updatePassword(User $user, array $data): void;
 
     public function loginWithSocial(
         string $provider,

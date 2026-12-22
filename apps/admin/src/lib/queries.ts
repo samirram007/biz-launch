@@ -41,7 +41,17 @@ export function useLogin() {
       const response = await api.post<LoginResponse>('/auth/login', credentials)
       const payload = response.data.data
       if (!payload.user.isAdmin) {
-        throw new Error('This account does not have admin access.')
+        // Refuse the session and invalidate the token the login just issued.
+        try {
+          await api.post('/auth/logout', undefined, {
+            headers: { Authorization: `Bearer ${payload.accessToken}` },
+          })
+        } catch {
+          // The token expires on its own.
+        }
+        throw new Error(
+          'This account does not have admin access. Sign in with an admin account.',
+        )
       }
       return payload
     },

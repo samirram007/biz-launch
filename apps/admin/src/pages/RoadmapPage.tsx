@@ -6,6 +6,7 @@ import {
   useSavePhase,
 } from '../lib/queries'
 import type { RoadmapMilestoneAdmin, RoadmapPhaseAdmin } from '../lib/types'
+import { AdminError, AdminLoading } from '../components/States'
 
 export function RoadmapPage() {
   const query = useRoadmapAdmin()
@@ -30,14 +31,20 @@ export function RoadmapPage() {
   }
 
   if (query.isLoading) {
-    return <div className="card">Loading roadmap…</div>
+    return (
+      <div className="card">
+        <AdminLoading label="Loading roadmap…" />
+      </div>
+    )
   }
 
   if (query.isError) {
     return (
-      <div className="notice is-error" role="alert">
-        {getApiErrorMessage(query.error)}
-      </div>
+      <AdminError
+        error={query.error}
+        onRetry={() => query.refetch()}
+        title="We could not load the roadmap."
+      />
     )
   }
 

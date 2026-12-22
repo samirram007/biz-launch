@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { SearchSelect, type SelectOption } from '../components/ui/search-select'
 import { getApiErrorMessage } from '../lib/api'
+import { AdminError, AdminLoading } from '../components/States'
 import {
   useAdminBookings,
   useDeleteBooking,
@@ -96,12 +97,18 @@ export function BookingsPage() {
           </span>
         </div>
 
-        {bookingsQuery.isError ? (
-          <div className="notice is-error">
-            {getApiErrorMessage(bookingsQuery.error)}
-          </div>
-        ) : !bookingsQuery.isLoading && bookings.length === 0 ? (
-          <p className="muted">No bookings found.</p>
+        {bookingsQuery.isLoading ? (
+          <AdminLoading label="Loading bookings…" />
+        ) : bookingsQuery.isError ? (
+          <AdminError
+            error={bookingsQuery.error}
+            onRetry={() => bookingsQuery.refetch()}
+            title="We could not load bookings."
+          />
+        ) : bookings.length === 0 ? (
+          <p className="muted">
+            No bookings found{search.trim() || statusFilter ? ' for this filter' : ''}.
+          </p>
         ) : (
           <div className="table-wrap">
             <table className="admin-table">

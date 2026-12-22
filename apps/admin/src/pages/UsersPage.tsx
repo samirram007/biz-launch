@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { getApiErrorMessage } from '../lib/api'
 import { useDeleteUser, useUpdateUser, useUsers } from '../lib/queries'
+import { AdminError, AdminLoading } from '../components/States'
 
 export function UsersPage({ currentUserId }: { currentUserId: number }) {
   const usersQuery = useUsers()
@@ -33,14 +34,20 @@ export function UsersPage({ currentUserId }: { currentUserId: number }) {
   }
 
   if (usersQuery.isLoading) {
-    return <div className="card">Loading users…</div>
+    return (
+      <div className="card">
+        <AdminLoading label="Loading users…" />
+      </div>
+    )
   }
 
   if (usersQuery.isError) {
     return (
-      <div className="notice is-error" role="alert">
-        {getApiErrorMessage(usersQuery.error)}
-      </div>
+      <AdminError
+        error={usersQuery.error}
+        onRetry={() => usersQuery.refetch()}
+        title="We could not load users."
+      />
     )
   }
 

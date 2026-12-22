@@ -1,7 +1,19 @@
 import { useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
+import { z } from 'zod'
+import {
+  File as FileIcon,
+  FileArchive,
+  FileSpreadsheet,
+  FileText,
+  Image as ImageIcon,
+  type LucideIcon,
+} from 'lucide-react'
 import { AuthPanel } from '../components/AuthPanel'
 import { CommentsSection } from '../components/CommentsSection'
+import { FormErrorSummary } from '../components/FormErrorSummary'
+import { PageError } from '../components/QueryState'
+import { SkeletonRows } from '../components/Skeleton'
 import { API_BASE_URL, getApiErrorMessage } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import {
@@ -27,15 +39,30 @@ function formatSize(bytes: number): string {
   return `${(bytes / Math.pow(1024, index)).toFixed(index === 0 ? 0 : 1)} ${units[index]}`
 }
 
-function docIcon(mimeType: string): string {
-  if (mimeType.startsWith('image/')) return '🖼️'
-  if (mimeType === 'application/pdf') return '📄'
-  if (mimeType.startsWith('text/')) return '📝'
-  if (mimeType.includes('spreadsheet') || mimeType.includes('excel')) return '📊'
-  if (mimeType.includes('word') || mimeType.includes('document')) return '📘'
-  if (mimeType.includes('zip') || mimeType.includes('compressed')) return '🗜️'
-  return '📎'
+function docIcon(mimeType: string): LucideIcon {
+  if (mimeType.startsWith('image/')) return ImageIcon
+  if (mimeType.startsWith('text/')) return FileText
+  if (mimeType.includes('spreadsheet') || mimeType.includes('excel'))
+    return FileSpreadsheet
+  if (mimeType.includes('zip') || mimeType.includes('compressed'))
+    return FileArchive
+  if (mimeType === 'application/pdf') return FileText
+  return FileIcon
 }
+
+const uploadSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Give the document a short name (at least 2 characters).')
+    .max(160, 'Keep the name under 160 characters.'),
+  description: z
+    .string()
+    .trim()
+    .max(1000, 'Keep the description under 1000 characters.'),
+})
+
+type UploadErrors = { file?: string; name?: string; description?: string }
 
 function CommunityPage() {
   const { user, loading } = useAuth()
@@ -50,6 +77,7 @@ function CommunityPage() {
   const [description, setDescription] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<UploadErrors>({})
   const [dragOver, setDragOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [fileInputKey, setFileInputKey] = useState(0)
@@ -81,20 +109,30 @@ function CommunityPage() {
     event.preventDefault()
     setMessage('')
     setError('')
-    if (!file) {
-      setError('Choose a file to share.')
-      return
+    const parsed = uploadSchema.safeParse({ name, description })
+    const nextErrors: UploadErrors = {}
+    if (!file) nextErrors.file = 'Choose a file to share.'
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0]
+        if (key === 'name' || key === 'description') {
+          if (!nextErrors[key]) nextErrors[key] = issue.message
+        }
+      }
     }
+    setFieldErrors(nextErrors)
+    if (!parsed.success || !file) return
     try {
       const response = await uploadDoc.mutateAsync({
         file,
-        name,
-        description,
+        name: parsed.data.name,
+        description: parsed.data.description,
       })
       setMessage(response.message ?? 'Document shared with the community.')
       setFile(null)
       setName('')
       setDescription('')
+      setFieldErrors({})
       setFileInputKey((key) => key + 1)
     } catch (err) {
       setError(getApiErrorMessage(err))
@@ -138,7 +176,11 @@ function CommunityPage() {
       </div>
 
       {(message || error) && (
-        <p className={error ? 'form-error' : 'form-note'} role="status">
+        <p
+          className={error ? 'form-error' : 'form-note'}
+          role={error ? 'alert' : 'status'}
+          aria-live="polite"
+        >
           {error || message}
         </p>
       )}
@@ -164,13 +206,19 @@ function CommunityPage() {
         </div>
 
         {docsQuery.isLoading ? (
-          <p className="result-count">Loading shared documents…</p>
+          <SkeletonRows count={3} label="Loading shared documents…" />
         ) : docsQuery.isError ? (
-          <p className="form-error">{getApiErrorMessage(docsQuery.error)}</p>
+          <PageError
+            embedded
+            error={docsQuery.error}
+            onRetry={() => docsQuery.refetch()}
+            title="We could not load the community documents."
+          />
         ) : docs.length === 0 ? (
-          <p className="result-count">
-            No community documents yet. Sign in and share the first one.
-          </p>
+          <div className="empty-state">
+            <h3>No community documents yet</h3>
+            <p>Sign in and share the first one with other owners.</p>
+          </div>
         ) : (
           <div className="community-doc-grid">
             {docs.map((doc: CommunityDocument) => (
@@ -180,7 +228,10 @@ function CommunityPage() {
                 id={`document-${doc.id}`}
               >
                 <div className="community-doc-icon" aria-hidden="true">
-                  {docIcon(doc.mimeType)}
+                  {(() => {
+                    const Icon = docIcon(doc.mimeType)
+                    return <Icon size={22} />
+                  })()}
                 </div>
                 <div className="community-doc-body">
                   <h3>{doc.name}</h3>
@@ -233,7 +284,32 @@ function CommunityPage() {
           </div>
         ) : (
           <div className="community-share-grid">
-            <form className="community-upload-form" onSubmit={handleUpload}>
+            <form
+              className="community-upload-form"
+              onSubmit={handleUpload}
+              noValidate
+            >
+              <FormErrorSummary
+                title="Please fix these before sharing:"
+                items={[
+                  { id: 'community-dropzone', message: fieldErrors.file },
+                  { id: 'community-doc-name', message: fieldErrors.name },
+                  {
+                    id: 'community-doc-desc',
+                    message: fieldErrors.description,
+                  },
+                ]
+                  .filter((item) => Boolean(item.message))
+                  .map((item) => ({
+                    id: item.id,
+                    message: item.message as string,
+                  }))}
+              />
+              {fieldErrors.file && (
+                <p className="form-error" id="community-dropzone" role="alert">
+                  {fieldErrors.file}
+                </p>
+              )}
               <div
                 className={`community-dropzone ${dragOver ? 'is-dragover' : ''}`}
                 onDragOver={(event) => {
@@ -266,25 +342,72 @@ function CommunityPage() {
                   style={{ display: 'none' }}
                 />
               </div>
-              <div className="form-field">
+              <div
+                className={`form-field ${fieldErrors.name ? 'has-error' : ''}`}
+              >
                 <label htmlFor="community-doc-name">Display name</label>
                 <input
                   id="community-doc-name"
                   type="text"
                   value={name}
-                  onChange={(event) => setName(event.target.value)}
+                  onChange={(event) => {
+                    setName(event.target.value)
+                    if (fieldErrors.name) {
+                      setFieldErrors((prev) => ({ ...prev, name: undefined }))
+                    }
+                  }}
+                  aria-invalid={Boolean(fieldErrors.name)}
+                  aria-describedby={
+                    fieldErrors.name ? 'community-doc-name-error' : undefined
+                  }
                   placeholder="e.g. GST registration checklist.pdf"
                 />
+                {fieldErrors.name && (
+                  <p
+                    className="form-error"
+                    id="community-doc-name-error"
+                    role="alert"
+                  >
+                    {fieldErrors.name}
+                  </p>
+                )}
               </div>
-              <div className="form-field">
+              <div
+                className={`form-field ${
+                  fieldErrors.description ? 'has-error' : ''
+                }`}
+              >
                 <label htmlFor="community-doc-desc">Description</label>
                 <textarea
                   id="community-doc-desc"
                   rows={3}
                   value={description}
-                  onChange={(event) => setDescription(event.target.value)}
+                  onChange={(event) => {
+                    setDescription(event.target.value)
+                    if (fieldErrors.description) {
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        description: undefined,
+                      }))
+                    }
+                  }}
+                  aria-invalid={Boolean(fieldErrors.description)}
+                  aria-describedby={
+                    fieldErrors.description
+                      ? 'community-doc-desc-error'
+                      : undefined
+                  }
                   placeholder="What is inside, and who is it useful for?"
                 />
+                {fieldErrors.description && (
+                  <p
+                    className="form-error"
+                    id="community-doc-desc-error"
+                    role="alert"
+                  >
+                    {fieldErrors.description}
+                  </p>
+                )}
               </div>
               <button
                 type="submit"
@@ -302,7 +425,7 @@ function CommunityPage() {
                 show it in the community library.
               </p>
               {myDocsQuery.isLoading ? (
-                <p className="result-count">Loading your documents…</p>
+                <SkeletonRows count={2} label="Loading your documents…" />
               ) : myDocs.length === 0 ? (
                 <p className="result-count">
                   You have no documents yet. Upload one with the form to share

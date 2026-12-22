@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { SearchSelect, type SelectOption } from '../components/ui/search-select'
 import { getApiErrorMessage } from '../lib/api'
+import { AdminEmpty, AdminError, AdminLoading } from '../components/States'
 import {
   useAdminComments,
   useAdminTestimonials,
@@ -120,12 +121,19 @@ export function ReviewsPage() {
           </span>
         </div>
 
-        {testimonialsQuery.isError ? (
-          <div className="notice is-error">
-            {getApiErrorMessage(testimonialsQuery.error)}
-          </div>
-        ) : !testimonialsQuery.isLoading && testimonials.length === 0 ? (
-          <p className="muted">No testimonials found.</p>
+        {testimonialsQuery.isLoading ? (
+          <AdminLoading label="Loading testimonials…" />
+        ) : testimonialsQuery.isError ? (
+          <AdminError
+            error={testimonialsQuery.error}
+            onRetry={() => testimonialsQuery.refetch()}
+            title="We could not load testimonials."
+          />
+        ) : testimonials.length === 0 ? (
+          <AdminEmpty
+            title="No testimonials found"
+            description="Published and pending testimonials from customers appear here."
+          />
         ) : (
           <div className="table-wrap">
             <table className="admin-table">
@@ -219,12 +227,19 @@ export function ReviewsPage() {
           </span>
         </div>
 
-        {commentsQuery.isError ? (
-          <div className="notice is-error">
-            {getApiErrorMessage(commentsQuery.error)}
-          </div>
-        ) : !commentsQuery.isLoading && comments.length === 0 ? (
-          <p className="muted">No comments found.</p>
+        {commentsQuery.isLoading ? (
+          <AdminLoading label="Loading comments…" />
+        ) : commentsQuery.isError ? (
+          <AdminError
+            error={commentsQuery.error}
+            onRetry={() => commentsQuery.refetch()}
+            title="We could not load comments."
+          />
+        ) : comments.length === 0 ? (
+          <AdminEmpty
+            title="No comments found"
+            description="Comments left by members on businesses, products and community pages appear here."
+          />
         ) : (
           <div className="table-wrap">
             <table className="admin-table">

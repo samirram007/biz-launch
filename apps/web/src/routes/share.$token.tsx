@@ -1,6 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { z } from 'zod'
+import { FormErrorSummary } from '../components/FormErrorSummary'
 import { PageError } from '../components/QueryState'
+import { SkeletonDetail } from '../components/Skeleton'
 import {
   API_BASE_URL,
   api,
@@ -11,6 +14,18 @@ import {
   useUpdateSharedDocument,
 } from '../lib/shares'
 import { Seo } from '../lib/seo'
+
+const shareEditSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Enter a name for the document.')
+    .max(160, 'Keep the name under 160 characters.'),
+  description: z
+    .string()
+    .trim()
+    .max(1000, 'Keep the description under 1000 characters.'),
+})
 
 export const Route = createFileRoute('/share/$token')({
   component: SharedDocumentPage,
@@ -41,6 +56,10 @@ function SharedDocumentPage() {
   const [description, setDescription] = useState('')
   const [savedNote, setSavedNote] = useState('')
   const [saveError, setSaveError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<{
+    name?: string
+    description?: string
+  }>({})
   const [textPreview, setTextPreview] = useState<string | null>(null)
   const [textError, setTextError] = useState('')
 
@@ -90,9 +109,7 @@ function SharedDocumentPage() {
   if (shareQuery.isLoading) {
     return (
       <div className="container page">
-        <div className="empty-state" role="status" aria-live="polite">
-          <h3>Loading shared document…</h3>
-        </div>
+        <SkeletonDetail label="Loading shared document…" />
       </div>
     )
   }
@@ -109,11 +126,11 @@ function SharedDocumentPage() {
             robots="noindex, nofollow"
           />
           <div className="empty-state">
-            <h3>
+            <h1>
               {status === 410
                 ? 'This share link has expired.'
                 : 'This share link is not available.'}
-            </h3>
+            </h1>
             <p>
               Ask the document owner for a new link, or go back to the BizLaunch
               home page.
@@ -143,10 +160,23 @@ function SharedDocumentPage() {
     event.preventDefault()
     setSaveError('')
     setSavedNote('')
+    const parsed = shareEditSchema.safeParse({ name, description })
+    if (!parsed.success) {
+      const next: { name?: string; description?: string } = {}
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0]
+        if (key === 'name' || key === 'description') {
+          if (!next[key]) next[key] = issue.message
+        }
+      }
+      setFieldErrors(next)
+      return
+    }
+    setFieldErrors({})
     try {
       await updateShare.mutateAsync({
-        name: name.trim(),
-        description: description.trim() || null,
+        name: parsed.data.name,
+        description: parsed.data.description || null,
       })
       setSavedNote('Document details saved.')
     } catch {
@@ -228,34 +258,96 @@ function SharedDocumentPage() {
         </div>
 
         {share.canEdit && (
-          <form className="share-edit" onSubmit={handleSave}>
+          <form className="share-edit" onSubmit={handleSave} noValidate>
             <h2>Edit document details</h2>
             <p className="share-meta">
               This link allows editing the display name and description.
             </p>
-            <label>
+            <FormErrorSummary
+              items={[
+                { id: 'share-edit-name', message: fieldErrors.name },
+                { id: 'share-edit-description', message: fieldErrors.description },
+              ]
+                .filter((item) => Boolean(item.message))
+                .map((item) => ({
+                  id: item.id,
+                  message: item.message as string,
+                }))}
+            />
+            <label htmlFor="share-edit-name">
               <span>Name</span>
               <input
+                id="share-edit-name"
                 type="text"
                 value={name}
-                onChange={(event) => setName(event.target.value)}
+                onChange={(event) => {
+                  setName(event.target.value)
+                  if (fieldErrors.name) {
+                    setFieldErrors((prev) => ({ ...prev, name: undefined }))
+                  }
+                }}
                 required
+                aria-invalid={Boolean(fieldErrors.name)}
+                aria-describedby={
+                  fieldErrors.name ? 'share-edit-name-error' : undefined
+                }
               />
+              {fieldErrors.name && (
+                <p
+                  className="form-error"
+                  id="share-edit-name-error"
+                  role="alert"
+                >
+                  {fieldErrors.name}
+                </p>
+              )}
             </label>
-            <label>
+            <label htmlFor="share-edit-description">
               <span>Description</span>
               <textarea
+                id="share-edit-description"
                 rows={3}
                 value={description}
-                onChange={(event) => setDescription(event.target.value)}
+                onChange={(event) => {
+                  setDescription(event.target.value)
+                  if (fieldErrors.description) {
+                    setFieldErrors((prev) => ({
+                      ...prev,
+                      description: undefined,
+                    }))
+                  }
+                }}
+                aria-invalid={Boolean(fieldErrors.description)}
+                aria-describedby={
+                  fieldErrors.description
+                    ? 'share-edit-description-error'
+                    : undefined
+                }
               />
+              {fieldErrors.description && (
+                <p
+                  className="form-error"
+                  id="share-edit-description-error"
+                  role="alert"
+                >
+                  {fieldErrors.description}
+                </p>
+              )}
             </label>
-            {savedNote && <p className="share-success">{savedNote}</p>}
-            {saveError && <p className="share-error">{saveError}</p>}
+            {savedNote && (
+              <p className="share-success" role="status" aria-live="polite">
+                {savedNote}
+              </p>
+            )}
+            {saveError && (
+              <p className="share-error" role="alert">
+                {saveError}
+              </p>
+            )}
             <button
               type="submit"
               className="btn btn-primary"
-              disabled={updateShare.isPending || !name.trim()}
+              disabled={updateShare.isPending}
             >
               {updateShare.isPending ? 'Saving…' : 'Save changes'}
             </button>

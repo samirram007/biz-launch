@@ -25,6 +25,64 @@ export interface ListMeta {
   filtered: number
 }
 
+export interface AuthUser {
+  id: number
+  name: string
+  email: string
+  isAdmin: boolean
+  createdAt?: string
+}
+
+export interface AuthPayload {
+  accessToken: string
+  tokenType: string
+  expiresIn: number
+  user: AuthUser
+}
+
+export interface MessageResponse {
+  message: string
+}
+
+export interface RoadmapProgressData {
+  done: string[]
+}
+
+export interface DemoProgressData {
+  doneCount: number
+  selectedId: string | null
+  checked: string[]
+}
+
+export interface DocumentItem {
+  id: number
+  name: string
+  originalName?: string | null
+  folderId?: number | null
+  ownerId?: number
+  mimeType: string
+  extension?: string | null
+  size: number
+  description?: string | null
+  isCommunity: boolean
+  communitySharedAt?: string | null
+  role?: string | null
+  previewable: boolean
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface DocumentShareItem {
+  id: number
+  documentId: number
+  token: string
+  permission: 'view' | 'download' | 'edit'
+  expiresAt?: string | null
+  expired: boolean
+  shareUrl: string
+  createdAt?: string
+}
+
 export interface BusinessListMeta extends ListMeta {
   lowRisk: number
   startEarly: number

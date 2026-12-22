@@ -3,6 +3,7 @@ import { ideasSearchSchema, sectionCategories } from '../../data/schemas'
 import { CategoryPill } from '../../components/IdeaBlocks'
 import { HeroFact, PageHero } from '../../components/PageHero'
 import { PageError } from '../../components/QueryState'
+import { SkeletonCards } from '../../components/Skeleton'
 import { ideaCategoryLabels } from '../../lib/labels'
 import { useIdeas } from '../../lib/queries'
 import { Seo, absoluteUrl } from '../../lib/seo'
@@ -73,6 +74,7 @@ function IdeasIndexPage() {
           <button
             type="button"
             className={`chip ${!category ? 'is-active' : ''}`}
+            aria-pressed={!category}
             onClick={() => updateSearch({ q: search.q, category: undefined })}
           >
             All
@@ -82,6 +84,7 @@ function IdeasIndexPage() {
               key={item}
               type="button"
               className={`chip ${category === item ? 'is-active' : ''}`}
+              aria-pressed={category === item}
               onClick={() => updateSearch({ q: search.q, category: item })}
             >
               {ideaCategoryLabels[item]}
@@ -92,19 +95,20 @@ function IdeasIndexPage() {
 
       {ideasQuery.isError ? (
         <PageError
+          embedded
           error={ideasQuery.error}
           onRetry={() => ideasQuery.refetch()}
           title="We could not load the idea sections."
         />
+      ) : ideasQuery.isLoading ? (
+        <SkeletonCards count={6} label="Loading sections…" />
       ) : (
         <>
           <p className="result-count" aria-live="polite">
-            {ideasQuery.isLoading
-              ? 'Loading sections…'
-              : `Showing ${sections.length} of ${total} sections`}
+            Showing {sections.length} of {total} sections
           </p>
 
-          {!ideasQuery.isLoading && sections.length === 0 ? (
+          {sections.length === 0 ? (
             <div className="empty-state">
               <h3>No sections match that filter.</h3>
               <button

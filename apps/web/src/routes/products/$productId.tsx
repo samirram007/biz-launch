@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { PageError } from '../../components/QueryState'
+import { SkeletonDetail } from '../../components/Skeleton'
 import { getApiErrorStatus } from '../../lib/api'
 import { productCategoryLabels } from '../../lib/labels'
 import { useProduct } from '../../lib/queries'
@@ -16,9 +17,7 @@ function ProductDetailPage() {
   if (productQuery.isLoading) {
     return (
       <div className="container page">
-        <div className="empty-state" role="status" aria-live="polite">
-          <h3>Loading product…</h3>
-        </div>
+        <SkeletonDetail label="Loading product…" />
       </div>
     )
   }

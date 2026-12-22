@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "packageManager": "pnpm@12.10.1",
   "scripts": {
+    "dev": "pnpm run \"/^dev:(web|admin|api)$/\"",
     "dev:web": "pnpm --filter @bizlaunch/web dev",
     "dev:admin": "pnpm --filter @bizlaunch/admin dev",
     "dev:api": "pnpm --filter @bizlaunch/api serve",

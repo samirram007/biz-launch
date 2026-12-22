@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { CategoryPill, IdeaBlocks } from '../../components/IdeaBlocks'
 import { PageError } from '../../components/QueryState'
+import { SkeletonDetail } from '../../components/Skeleton'
 import { getApiErrorStatus } from '../../lib/api'
 import { useIdea, useIdeas } from '../../lib/queries'
 import { Seo, absoluteUrl } from '../../lib/seo'
@@ -17,9 +18,7 @@ function SectionDetailPage() {
   if (sectionQuery.isLoading) {
     return (
       <div className="container page">
-        <div className="empty-state" role="status" aria-live="polite">
-          <h3>Loading section…</h3>
-        </div>
+        <SkeletonDetail label="Loading section…" />
       </div>
     )
   }

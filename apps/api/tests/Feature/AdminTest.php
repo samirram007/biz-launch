@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Modules\Auth\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -98,6 +99,133 @@ class AdminTest extends TestCase
             ->assertJsonPath('message', 'File cache cleared.');
     }
 
+    public function test_admin_can_list_and_manage_module_two_content(): void
+    {
+        $token = $this->tokenFor('admin@bizlaunch.in');
+
+        foreach ([
+            'products',
+            'packages',
+            'effort-modes',
+            'company-structures',
+            'investment-options',
+            'plan-presets',
+            'businesses',
+            'business-playbooks',
+            'ideas',
+        ] as $resource) {
+            $response = $this->withJwt($token)->getJson('/api/v1/admin/content/'.$resource)->assertOk();
+            $this->assertNotEmpty($response->json('data'), $resource.' returned no records.');
+        }
+
+        $this->withJwt($token)->postJson('/api/v1/admin/content/packages', [
+            'id' => 'test-package',
+            'name' => 'Test Package',
+            'emoji' => '🧪',
+            'billing' => 'one-time',
+            'price' => '₹1',
+            'summary' => 'A test package.',
+            'includes' => ['Item one'],
+            'best_for' => 'Testers',
+            'featured' => false,
+        ])->assertCreated()->assertJsonPath('data.id', 'test-package');
+
+        $this->withJwt($token)->getJson('/api/v1/admin/content/packages/test-package')
+            ->assertOk()
+            ->assertJsonPath('data.name', 'Test Package');
+
+        $this->withJwt($token)->putJson('/api/v1/admin/content/packages/test-package', [
+            'name' => 'Updated Package',
+        ])->assertOk()->assertJsonPath('data.name', 'Updated Package');
+
+        $this->freshRequest();
+        $this->getJson('/api/v1/packages')->assertOk();
+
+        $this->withJwt($token)->deleteJson('/api/v1/admin/content/packages/test-package')->assertOk();
+
+        $this->withJwt($token)->getJson('/api/v1/admin/content/packages/test-package')->assertNotFound();
+    }
+
+    public function test_admin_can_edit_operations_and_update_or_delete_roadmap_phases(): void
+    {
+        $token = $this->tokenFor('admin@bizlaunch.in');
+
+        $ops = $this->withJwt($token)->getJson('/api/v1/admin/operations')->assertOk()->json('data');
+        $this->withJwt($token)->putJson('/api/v1/admin/operations', [
+            'promise' => $ops['promise'],
+            'transparency' => $ops['transparency'],
+            'research_tracks' => $ops['research_tracks'],
+            'business_types' => $ops['business_types'],
+            'operation_steps' => $ops['operation_steps'],
+            'rhythms' => $ops['rhythms'],
+            'benchmarks' => $ops['benchmarks'],
+        ])->assertOk()->assertJsonStructure(['data' => ['promise', 'rhythms']]);
+
+        $this->withJwt($token)->putJson('/api/v1/admin/operations', [
+            'promise' => 'not-an-array',
+        ])->assertUnprocessable();
+
+        $this->freshRequest();
+        $this->getJson('/api/v1/how-we-work')
+            ->assertOk()
+            ->assertJsonStructure(['data' => ['promise', 'transparency', 'rhythms', 'benchmarks']]);
+
+        $phase = $this->withJwt($token)->getJson('/api/v1/admin/roadmap')->assertOk()->json('data.0');
+        $phaseId = (string) $phase['id'];
+
+        $this->withJwt($token)->putJson('/api/v1/admin/roadmap/phases/'.$phaseId, [
+            'title' => 'Updated phase title',
+            'milestones' => [
+                ['milestone_key' => $phaseId.'-m1', 'label' => 'Updated milestone'],
+            ],
+        ])->assertOk()
+            ->assertJsonPath('data.title', 'Updated phase title')
+            ->assertJsonCount(1, 'data.milestones');
+
+        $this->freshRequest();
+        $this->getJson('/api/v1/roadmap')
+            ->assertOk()
+            ->assertJsonPath('data.0.title', 'Updated phase title');
+
+        $this->withJwt($token)->deleteJson('/api/v1/admin/roadmap/phases/'.$phaseId)->assertOk();
+
+        $this->freshRequest();
+        $remainingIds = collect($this->getJson('/api/v1/roadmap')->assertOk()->json('data'))->pluck('id')->all();
+        $this->assertNotContains($phaseId, $remainingIds);
+    }
+
+    public function test_admin_can_manage_users_and_protects_own_account(): void
+    {
+        $token = $this->tokenFor('admin@bizlaunch.in');
+
+        $users = $this->withJwt($token)->getJson('/api/v1/admin/users')->assertOk();
+        $adminId = (int) collect($users->json('data'))->firstWhere('email', 'admin@bizlaunch.in')['id'];
+        $this->assertNotEmpty($users->json('data'));
+
+        $member = User::factory()->create([
+            'name' => 'Member User',
+            'email' => 'member@example.com',
+        ]);
+        $this->assertFalse((bool) $member->is_admin);
+
+        $this->withJwt($token)->patchJson('/api/v1/admin/users/'.$member->id, [
+            'is_admin' => true,
+        ])->assertOk()->assertJsonPath('data.isAdmin', true);
+
+        $this->withJwt($token)->patchJson('/api/v1/admin/users/'.$member->id, [])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['is_admin']);
+
+        $this->withJwt($token)->patchJson('/api/v1/admin/users/'.$adminId, [
+            'is_admin' => false,
+        ])->assertStatus(422);
+
+        $this->withJwt($token)->deleteJson('/api/v1/admin/users/'.$adminId)->assertStatus(422);
+
+        $this->withJwt($token)->deleteJson('/api/v1/admin/users/'.$member->id)->assertOk();
+        $this->assertDatabaseMissing('users', ['id' => $member->id]);
+    }
+
     public function test_admin_can_manage_business_ideas_roadmap_and_support(): void
     {
         $token = $this->tokenFor('admin@bizlaunch.in');
@@ -144,6 +272,17 @@ class AdminTest extends TestCase
         $this->withJwt($token)->patchJson('/api/v1/admin/support-requests/'.$ticketId, [
             'status' => 'resolved',
         ])->assertOk()->assertJsonPath('data.status', 'resolved');
+
+        $this->withJwt($token)->getJson('/api/v1/admin/support-requests/'.$ticketId)
+            ->assertOk()
+            ->assertJsonPath('data.status', 'resolved');
+
+        $this->withJwt($token)->getJson('/api/v1/admin/support-requests?status=resolved&q=Test')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+
+        $this->withJwt($token)->deleteJson('/api/v1/admin/support-requests/'.$ticketId)->assertOk();
+        $this->assertDatabaseMissing('support_requests', ['id' => $ticketId]);
 
         $this->withJwt($token)->putJson('/api/v1/admin/demo', [
             'name' => 'Demo Updated',

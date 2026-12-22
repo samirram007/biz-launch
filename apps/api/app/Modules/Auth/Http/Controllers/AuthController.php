@@ -4,10 +4,15 @@ namespace App\Modules\Auth\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Modules\Auth\Facades\AuthFacade;
+use App\Modules\Auth\Http\Requests\ForgotPasswordRequest;
 use App\Modules\Auth\Http\Requests\LoginRequest;
 use App\Modules\Auth\Http\Requests\RegisterRequest;
+use App\Modules\Auth\Http\Requests\ResetPasswordRequest;
+use App\Modules\Auth\Http\Requests\UpdatePasswordRequest;
+use App\Modules\Auth\Http\Requests\UpdateProfileRequest;
 use App\Modules\Auth\Http\Resources\AuthTokenResource;
 use App\Modules\Auth\Http\Resources\UserResource;
+use App\Modules\Auth\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,9 +46,43 @@ class AuthController extends Controller
             ->setStatusCode(200);
     }
 
-    public function refresh(): AuthTokenResource
+    public function updateProfile(UpdateProfileRequest $request): JsonResponse
     {
-        return new AuthTokenResource(AuthFacade::refresh());
+        /** @var User $user */
+        $user = $request->user('api');
+        $updated = AuthFacade::updateProfile($user, $request->validated());
+
+        return (new UserResource($updated))
+            ->response()
+            ->setStatusCode(200);
+    }
+
+    public function updatePassword(UpdatePasswordRequest $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user('api');
+        AuthFacade::updatePassword($user, $request->validated());
+
+        return response()->json(['message' => 'Password updated.']);
+    }
+
+    public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
+    {
+        $message = AuthFacade::sendPasswordResetLink($request->validated());
+
+        return response()->json(['message' => $message]);
+    }
+
+    public function resetPassword(ResetPasswordRequest $request): JsonResponse
+    {
+        $message = AuthFacade::resetPassword($request->validated());
+
+        return response()->json(['message' => $message]);
+    }
+
+    public function refresh(Request $request): AuthTokenResource
+    {
+        return new AuthTokenResource(AuthFacade::refresh($request));
     }
 
     public function logout(): JsonResponse

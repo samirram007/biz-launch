@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
+import { z } from 'zod'
 import { AuthPanel } from '../components/AuthPanel'
+import { FormErrorSummary } from '../components/FormErrorSummary'
 import { PageError } from '../components/QueryState'
+import { SkeletonRows } from '../components/Skeleton'
 import { getApiErrorMessage } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import {
@@ -10,6 +13,18 @@ import {
   useTestimonials,
 } from '../lib/community'
 import { Seo } from '../lib/seo'
+
+const testimonialSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .max(160, 'Keep the title under 160 characters.'),
+  body: z
+    .string()
+    .trim()
+    .min(10, 'Tell us a little more — at least 10 characters.')
+    .max(3000, 'Keep your testimonial under 3000 characters.'),
+})
 
 export const Route = createFileRoute('/testimonials')({
   component: TestimonialsPage,
@@ -35,6 +50,10 @@ function TestimonialsPage() {
   const [body, setBody] = useState('')
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<{
+    title?: string
+    body?: string
+  }>({})
 
   const testimonials = testimonialsQuery.data ?? []
   const mine = mineQuery.data ?? []
@@ -43,11 +62,24 @@ function TestimonialsPage() {
     event.preventDefault()
     setError('')
     setMessage('')
+    const parsed = testimonialSchema.safeParse({ title, body })
+    if (!parsed.success) {
+      const next: { title?: string; body?: string } = {}
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0]
+        if (key === 'title' || key === 'body') {
+          if (!next[key]) next[key] = issue.message
+        }
+      }
+      setFieldErrors(next)
+      return
+    }
+    setFieldErrors({})
     try {
       const response = await submitTestimonial.mutateAsync({
         rating,
-        title: title.trim() || undefined,
-        body: body.trim(),
+        title: parsed.data.title || undefined,
+        body: parsed.data.body,
       })
       setMessage(
         response.message ??
@@ -82,9 +114,10 @@ function TestimonialsPage() {
           Published testimonials
         </h2>
         {testimonialsQuery.isLoading ? (
-          <p className="result-count">Loading testimonials…</p>
+          <SkeletonRows count={3} label="Loading testimonials…" />
         ) : testimonialsQuery.isError ? (
           <PageError
+            embedded
             error={testimonialsQuery.error}
             onRetry={() => testimonialsQuery.refetch()}
             title="We could not load testimonials."
@@ -126,7 +159,18 @@ function TestimonialsPage() {
           <p className="result-count">Checking your session…</p>
         ) : user ? (
           <div className="testimonial-write-grid">
-            <form className="testimonial-form" onSubmit={handleSubmit}>
+            <form className="testimonial-form" onSubmit={handleSubmit} noValidate>
+              <FormErrorSummary
+                items={[
+                  { id: 'testimonial-title', message: fieldErrors.title },
+                  { id: 'testimonial-body', message: fieldErrors.body },
+                ]
+                  .filter((item) => Boolean(item.message))
+                  .map((item) => ({
+                    id: item.id,
+                    message: item.message as string,
+                  }))}
+              />
               <div className="form-field">
                 <label htmlFor="testimonial-rating">Rating</label>
                 <div className="testimonial-rating-picker" role="group" aria-label="Rating">
@@ -144,40 +188,81 @@ function TestimonialsPage() {
                   ))}
                 </div>
               </div>
-              <div className="form-field">
+              <div
+                className={`form-field ${fieldErrors.title ? 'has-error' : ''}`}
+              >
                 <label htmlFor="testimonial-title">Title (optional)</label>
                 <input
                   id="testimonial-title"
                   type="text"
                   value={title}
-                  onChange={(event) => setTitle(event.target.value)}
-                  maxLength={160}
+                  onChange={(event) => {
+                    setTitle(event.target.value)
+                    if (fieldErrors.title) {
+                      setFieldErrors((prev) => ({ ...prev, title: undefined }))
+                    }
+                  }}
+                  aria-invalid={Boolean(fieldErrors.title)}
+                  aria-describedby={
+                    fieldErrors.title ? 'testimonial-title-error' : undefined
+                  }
                   placeholder="Smooth launch in 21 days"
                 />
+                {fieldErrors.title && (
+                  <p
+                    className="form-error"
+                    id="testimonial-title-error"
+                    role="alert"
+                  >
+                    {fieldErrors.title}
+                  </p>
+                )}
               </div>
-              <div className="form-field">
+              <div
+                className={`form-field ${fieldErrors.body ? 'has-error' : ''}`}
+              >
                 <label htmlFor="testimonial-body">Your experience</label>
                 <textarea
                   id="testimonial-body"
                   rows={5}
                   value={body}
-                  onChange={(event) => setBody(event.target.value)}
+                  onChange={(event) => {
+                    setBody(event.target.value)
+                    if (fieldErrors.body) {
+                      setFieldErrors((prev) => ({ ...prev, body: undefined }))
+                    }
+                  }}
                   required
-                  minLength={10}
-                  maxLength={3000}
+                  aria-invalid={Boolean(fieldErrors.body)}
+                  aria-describedby={
+                    fieldErrors.body ? 'testimonial-body-error' : undefined
+                  }
                   placeholder="What did we help you with, and how did it go?"
                 />
+                {fieldErrors.body && (
+                  <p
+                    className="form-error"
+                    id="testimonial-body-error"
+                    role="alert"
+                  >
+                    {fieldErrors.body}
+                  </p>
+                )}
               </div>
               {error && (
                 <p className="form-error" role="alert">
                   {error}
                 </p>
               )}
-              {message && <p className="form-note">{message}</p>}
+              {message && (
+                <p className="form-note" role="status" aria-live="polite">
+                  {message}
+                </p>
+              )}
               <button
                 type="submit"
                 className="btn btn-primary"
-                disabled={submitTestimonial.isPending || body.trim().length < 10}
+                disabled={submitTestimonial.isPending}
               >
                 {submitTestimonial.isPending ? 'Sending…' : 'Submit testimonial'}
               </button>
@@ -185,7 +270,9 @@ function TestimonialsPage() {
 
             <div className="testimonial-mine">
               <h3>Your testimonials</h3>
-              {mine.length === 0 ? (
+              {mineQuery.isLoading ? (
+                <SkeletonRows count={2} label="Loading your testimonials…" />
+              ) : mine.length === 0 ? (
                 <p className="result-count">You have not written one yet.</p>
               ) : (
                 mine.map((item) => (

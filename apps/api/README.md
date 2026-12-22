@@ -76,11 +76,19 @@ Base URL: `/api/v1`
 
 | Method | Path | Auth |
 |---|---|---|
-| POST | `/auth/register` | No |
-| POST | `/auth/login` | No |
+| POST | `/auth/register` | No — rate-limited (`register`, 5/min per IP) |
+| POST | `/auth/login` | No — rate-limited (`login`, 5/min per email+IP) |
+| POST | `/auth/forgot-password` | No — rate-limited (`password-reset`, 6/min per IP) |
+| POST | `/auth/reset-password` | No — needs `token`, `email`, `password`, `password_confirmation` |
+| POST | `/auth/refresh` | Bearer token in header (expired tokens are accepted) |
 | GET | `/auth/me` | Bearer token |
-| POST | `/auth/refresh` | Bearer token |
+| PUT | `/auth/me` | Bearer token — update `name` and `email` |
+| PUT | `/auth/password` | Bearer token — `current_password`, `password`, `password_confirmation` |
 | POST | `/auth/logout` | Bearer token |
+| GET | `/auth/social/{provider}/redirect` | No (`google`, `github`) |
+| GET | `/auth/social/{provider}/callback` | No (`google`, `github`) |
+
+API errors always return JSON: `{ "message": "..." }` for 401/403, and `{ "message": "...", "errors": { "field": ["..."] } }` for 422.
 
 Send the token in the header:
 

@@ -1,10 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { HeroFact, PageHero } from '../components/PageHero'
 import { IdeaBlocks } from '../components/IdeaBlocks'
-import { PageError } from '../components/QueryState'
+import { PageError, PageLoading } from '../components/QueryState'
+import { useAuth } from '../lib/auth'
 import { milestoneKey } from '../lib/labels'
-import { useIdea, useRoadmapPhases } from '../lib/queries'
+import {
+  useIdea,
+  useRoadmapPhases,
+  useRoadmapProgress,
+  useSaveRoadmapProgress,
+} from '../lib/queries'
 import { Seo, absoluteUrl } from '../lib/seo'
 import { roadmapProgressSchema, type RoadmapProgress } from '../data/schemas'
 import type { RoadmapPhase } from '../lib/types'
@@ -37,13 +43,7 @@ function RoadmapPage() {
   const roadmapPhases = phasesQuery.data ?? []
 
   if (phasesQuery.isLoading) {
-    return (
-      <div className="container page">
-        <div className="empty-state" role="status" aria-live="polite">
-          <h3>Loading roadmap…</h3>
-        </div>
-      </div>
-    )
+    return <PageLoading label="Loading roadmap…" />
   }
 
   if (phasesQuery.isError) {
@@ -82,19 +82,50 @@ function RoadmapContent({
   const roadmapMilestoneKeys = phases.flatMap((phase) =>
     phase.milestones.map((milestone) => milestoneKey(phase.id, milestone.id)),
   )
+  const validKeys = new Set(roadmapMilestoneKeys)
+
+  const { user } = useAuth()
+  const isLoggedIn = Boolean(user)
+  const remoteProgress = useRoadmapProgress(isLoggedIn)
+  const saveProgress = useSaveRoadmapProgress()
+  const remoteAvailable = isLoggedIn && remoteProgress.isSuccess
+  const [remoteReady, setRemoteReady] = useState(false)
+  const lastSyncedRef = useRef('')
 
   const [progress, setProgress] = useState<RoadmapProgress>(() =>
-    loadProgress(new Set(roadmapMilestoneKeys)),
+    loadProgress(validKeys),
   )
   const [selectedPhaseId, setSelectedPhaseId] = useState(phases[0]?.id ?? '')
 
+  // Logged-in users load their saved progress from the API.
   useEffect(() => {
+    if (!remoteAvailable || remoteReady) return
+    const done = (remoteProgress.data?.done ?? []).filter((key) =>
+      validKeys.has(key),
+    )
+    lastSyncedRef.current = JSON.stringify({ done })
+    setProgress({ done })
+    setRemoteReady(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [remoteAvailable, remoteReady, remoteProgress.data])
+
+  // Logged-in users save progress to the API; guests stay in localStorage.
+  useEffect(() => {
+    if (remoteAvailable && remoteReady) {
+      const payload = JSON.stringify(progress)
+      if (payload === lastSyncedRef.current) return
+      lastSyncedRef.current = payload
+      saveProgress.mutate(progress.done)
+      return
+    }
+    if (isLoggedIn && !remoteProgress.isError) return
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress))
     } catch {
       // Storage can be unavailable (private mode, quota) — tracker still works in memory.
     }
-  }, [progress])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progress, remoteAvailable, remoteReady, isLoggedIn, remoteProgress.isError])
 
   const doneSet = new Set(progress.done)
   const totalMilestones = roadmapMilestoneKeys.length
@@ -178,7 +209,11 @@ function RoadmapContent({
       <PageHero
         eyebrow="Roadmap"
         title="Launch plan for 2027 — tick it off with us"
-        description="Validate in Dec 2026, launch a landing page in Feb 2027, reach beta by Jul–Sep and scale by Oct–Dec. Select a phase, tick milestones as you finish them and watch the tracker move — your progress is saved in this browser."
+        description={
+          isLoggedIn
+            ? 'Validate in Dec 2026, launch a landing page in Feb 2027, reach beta by Jul–Sep and scale by Oct–Dec. Select a phase, tick milestones as you finish them and watch the tracker move — your progress is saved to your account.'
+            : 'Validate in Dec 2026, launch a landing page in Feb 2027, reach beta by Jul–Sep and scale by Oct–Dec. Select a phase, tick milestones as you finish them and watch the tracker move — your progress is saved in this browser.'
+        }
       >
         <HeroFact value={String(phases.length)} label="phases" />
         <HeroFact value={String(totalMilestones)} label="milestones" />
@@ -194,9 +229,16 @@ function RoadmapContent({
             <span className="eyebrow">Launch tracker · 2027</span>
             <h2>From validation to scale, one milestone at a time</h2>
             <p className="demo-promise">
-              Tick milestones in the phase panel below. Your progress stays on
-              this device and survives navigation and reloads.
+              {isLoggedIn
+                ? 'Tick milestones in the phase panel below. Your progress is saved to your BizLaunch account.'
+                : 'Tick milestones in the phase panel below. Your progress stays on this device and survives navigation and reloads.'}
             </p>
+            {isLoggedIn && saveProgress.isError && (
+              <p className="form-error" role="alert">
+                Your progress could not be saved. We will try again on your
+                next change.
+              </p>
+            )}
           </div>
           <div className="demo-top-actions">
             {doneMilestones > 0 && (
@@ -288,7 +330,15 @@ function RoadmapContent({
           })}
         </ol>
 
-        <article className="phase-panel" aria-live="polite">
+        <article className="phase-panel">
+          <p className="sr-only" role="status" aria-live="polite">
+            Selected phase: {selectedPhase.title} —{' '}
+            {selectedStatus === 'complete'
+              ? 'complete'
+              : selectedStatus === 'active'
+                ? 'in progress'
+                : 'upcoming'}
+          </p>
           <div className="step-panel-head">
             <div>
               <span className="phase-when">

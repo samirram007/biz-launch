@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { getApiErrorMessage } from '../lib/api'
 import { useOperationsAdmin, useSaveOperations } from '../lib/queries'
+import { AdminError, AdminLoading } from '../components/States'
 
 const sections: Array<{ key: string; label: string; hint: string }> = [
   { key: 'promise', label: 'Promise stats', hint: 'Array of { value, label }' },
@@ -40,14 +41,20 @@ export function OperationsPage() {
   const query = useOperationsAdmin()
 
   if (query.isLoading) {
-    return <div className="card">Loading operations playbook…</div>
+    return (
+      <div className="card">
+        <AdminLoading label="Loading operations playbook…" />
+      </div>
+    )
   }
 
   if (query.isError) {
     return (
-      <div className="notice is-error" role="alert">
-        {getApiErrorMessage(query.error)}
-      </div>
+      <AdminError
+        error={query.error}
+        onRetry={() => query.refetch()}
+        title="We could not load the operations playbook."
+      />
     )
   }
 

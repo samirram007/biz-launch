@@ -1,8 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
+import {
+  Check,
+  Lightbulb,
+  Lock,
+  MessageCircle,
+  PartyPopper,
+} from 'lucide-react'
+import { EffortMeter } from '../components/EffortMeter'
 import { HeroFact, PageHero } from '../components/PageHero'
-import { PageError } from '../components/QueryState'
-import { useDemoProject } from '../lib/queries'
+import { PageError, PageLoading } from '../components/QueryState'
+import { useAuth } from '../lib/auth'
+import { useDemoProject, useDemoProgress, useSaveDemoProgress } from '../lib/queries'
 import { Seo, absoluteUrl } from '../lib/seo'
 import { formatMinutes } from '../lib/labels'
 import { demoProgressSchema, type DemoProgress } from '../data/schemas'
@@ -22,38 +31,39 @@ function initialProgress(project: DemoProject): DemoProgress {
   }
 }
 
+function normalizeProgress(
+  project: DemoProject,
+  raw: { doneCount: number; selectedId?: string | null; checked?: string[] },
+): DemoProgress {
+  const stepIds = project.steps.map((step) => step.id)
+  const doneCount = Math.min(Math.max(raw.doneCount, 0), stepIds.length)
+  const savedId = raw.selectedId ?? undefined
+  const selectedId =
+    savedId && stepIds.includes(savedId)
+      ? savedId
+      : doneCount < stepIds.length
+        ? (stepIds[doneCount] ?? savedId)
+        : (stepIds[stepIds.length - 1] ?? savedId)
+
+  const validChecks = new Set(
+    project.steps.flatMap((step) =>
+      step.checklist.map((_, index) => `${step.id}:${index}`),
+    ),
+  )
+  const checked = (raw.checked ?? []).filter((key) => validChecks.has(key))
+
+  return { doneCount, selectedId, checked }
+}
+
 function loadProgress(project: DemoProject): DemoProgress {
   const fallback = initialProgress(project)
-  const stepIds = project.steps.map((step) => step.id)
   if (typeof window === 'undefined') return fallback
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
     if (!raw) return fallback
     const parsed = demoProgressSchema.safeParse(JSON.parse(raw))
     if (!parsed.success) return fallback
-
-    const doneCount = Math.min(
-      Math.max(parsed.data.doneCount, 0),
-      stepIds.length,
-    )
-    const savedId = parsed.data.selectedId
-    const selectedId =
-      savedId && stepIds.includes(savedId)
-        ? savedId
-        : doneCount < stepIds.length
-          ? (stepIds[doneCount] ?? savedId)
-          : (stepIds[stepIds.length - 1] ?? savedId)
-
-    const validChecks = new Set(
-      project.steps.flatMap((step) =>
-        step.checklist.map((_, index) => `${step.id}:${index}`),
-      ),
-    )
-    const checked = (parsed.data.checked ?? []).filter((key) =>
-      validChecks.has(key),
-    )
-
-    return { doneCount, selectedId, checked }
+    return normalizeProgress(project, parsed.data)
   } catch {
     return fallback
   }
@@ -63,13 +73,7 @@ function DemoPage() {
   const projectQuery = useDemoProject()
 
   if (projectQuery.isLoading) {
-    return (
-      <div className="container page">
-        <div className="empty-state" role="status" aria-live="polite">
-          <h3>Loading dashboard demo…</h3>
-        </div>
-      </div>
-    )
+    return <PageLoading label="Loading dashboard demo…" />
   }
 
   if (projectQuery.isError) {
@@ -93,19 +97,59 @@ function DemoContent({ project }: { project: DemoProject }) {
   const totalSteps = steps.length
   const totalMinutes = steps.reduce((sum, step) => sum + step.ownerMinutes, 0)
 
+  const { user } = useAuth()
+  const isLoggedIn = Boolean(user)
+  const remoteProgress = useDemoProgress(isLoggedIn)
+  const saveProgress = useSaveDemoProgress()
+  const remoteAvailable = isLoggedIn && remoteProgress.isSuccess
+  const [remoteReady, setRemoteReady] = useState(false)
+  const lastSyncedRef = useRef('')
+
   const [progress, setProgress] = useState<DemoProgress>(() =>
     loadProgress(project),
   )
   const { doneCount, selectedId } = progress
   const checkedItems = progress.checked ?? []
 
+  // Logged-in users load their saved progress from the API.
   useEffect(() => {
+    if (!remoteAvailable || remoteReady) return
+    const doneCount = Math.min(
+      Math.max(remoteProgress.data?.doneCount ?? project.initialDone, 0),
+      totalSteps,
+    )
+    const normalized = normalizeProgress(project, {
+      doneCount,
+      selectedId: remoteProgress.data?.selectedId ?? null,
+      checked: remoteProgress.data?.checked ?? [],
+    })
+    lastSyncedRef.current = JSON.stringify(normalized)
+    setProgress(normalized)
+    setRemoteReady(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [remoteAvailable, remoteReady, remoteProgress.data])
+
+  // Logged-in users save progress to the API; guests stay in localStorage.
+  useEffect(() => {
+    if (remoteAvailable && remoteReady) {
+      const payload = JSON.stringify(progress)
+      if (payload === lastSyncedRef.current) return
+      lastSyncedRef.current = payload
+      saveProgress.mutate({
+        doneCount: progress.doneCount,
+        selectedId: progress.selectedId ?? null,
+        checked: progress.checked ?? [],
+      })
+      return
+    }
+    if (isLoggedIn && !remoteProgress.isError) return
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress))
     } catch {
-      // Storage can be unavailable (private mode, quota) — demo still works in memory.
+      // Storage can be unavailable (private mode, quota) — demo works in memory.
     }
-  }, [progress])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progress, remoteAvailable, remoteReady, isLoggedIn, remoteProgress.isError])
 
   const selectedIndex = Math.max(
     0,
@@ -182,7 +226,11 @@ function DemoContent({ project }: { project: DemoProject }) {
     <div className="container page">
       <Seo
         title="Owner dashboard demo"
-        description="Try the Timeline Tracker, Effort Meter, smart suggestions, Document Vault and consultant chat on a sample business — no login needed."
+        description={
+          isLoggedIn
+            ? 'Try the Timeline Tracker, Effort Meter, smart suggestions, Document Vault and consultant chat on a sample business — your progress is saved to your account.'
+            : 'Try the Timeline Tracker, Effort Meter, smart suggestions, Document Vault and consultant chat on a sample business — no login needed.'
+        }
         path="/demo"
         jsonLd={{
           '@context': 'https://schema.org',
@@ -196,7 +244,11 @@ function DemoContent({ project }: { project: DemoProject }) {
       <PageHero
         eyebrow="Interactive demo"
         title="Inside the owner dashboard"
-        description="Try the Timeline Tracker, Effort Meter, smart suggestions, Document Vault and consultant chat on a sample business. Tick your checklist, mark the current step complete and undo it — your progress is saved in this browser and stays with you across pages."
+        description={
+          isLoggedIn
+            ? 'Try the Timeline Tracker, Effort Meter, smart suggestions, Document Vault and consultant chat on a sample business. Tick your checklist, mark the current step complete and undo it — your progress is saved to your account.'
+            : 'Try the Timeline Tracker, Effort Meter, smart suggestions, Document Vault and consultant chat on a sample business. Tick your checklist, mark the current step complete and undo it — your progress is saved in this browser and stays with you across pages.'
+        }
       >
         <HeroFact value={`${doneCount}/${totalSteps}`} label="steps complete" />
         <HeroFact value={formatMinutes(totalMinutes)} label="total owner effort" />
@@ -233,15 +285,14 @@ function DemoContent({ project }: { project: DemoProject }) {
         </div>
 
         <div className="demo-progress-row">
+          <h3 className="tracker-headline" aria-live="polite">
+            {allDone
+              ? `All ${totalSteps} steps complete`
+              : `Step ${doneCount + 1} of ${totalSteps} — ${activeStep?.title ?? ''}`}
+          </h3>
           <div className="demo-progress-label">
-            <span>
-              {allDone
-                ? `All ${totalSteps} steps complete`
-                : `Step ${doneCount + 1} of ${totalSteps} — ${activeStep?.title ?? ''}`}
-            </span>
-            <span>
-              {progressPercent}% complete · {project.launchBy}
-            </span>
+            <span>{progressPercent}% complete</span>
+            <span>Launch target: {project.launchBy}</span>
           </div>
           <div
             className="progress-track"
@@ -258,17 +309,12 @@ function DemoContent({ project }: { project: DemoProject }) {
           </div>
         </div>
 
-        <div className="demo-metrics">
-          <div className="demo-metric">
-            <strong>{formatMinutes(spentMinutes)}</strong>
-            <span>
-              Owner effort spent of {formatMinutes(totalMinutes)}
-            </span>
-          </div>
-          <div className="demo-metric">
-            <strong>{formatMinutes(remainingMinutes)}</strong>
-            <span>Owner effort remaining</span>
-          </div>
+        <div className="demo-metrics demo-metrics-meter">
+          <EffortMeter
+            spentMinutes={spentMinutes}
+            totalMinutes={totalMinutes}
+            remainingMinutes={remainingMinutes}
+          />
           <div className="demo-metric">
             <strong>
               {verifiedDocs} of {project.documents.length}
@@ -299,11 +345,16 @@ function DemoContent({ project }: { project: DemoProject }) {
                   aria-current={isSelected ? 'step' : undefined}
                 >
                   <span className="step-dot" aria-hidden="true">
-                    {status === 'done' ? '✓' : index + 1}
+                    {status === 'done' ? <Check size={16} /> : index + 1}
                   </span>
                   <span className="tracker-step-body">
                     <strong>{step.title}</strong>
                     <span>
+                      {status === 'done'
+                        ? 'Completed · '
+                        : status === 'active'
+                          ? 'Current step · '
+                          : 'Upcoming · '}
                       {step.when} · {step.ownerMinutes} min owner effort
                     </span>
                   </span>
@@ -313,7 +364,15 @@ function DemoContent({ project }: { project: DemoProject }) {
           })}
         </ol>
 
-        <article className="step-panel" aria-live="polite">
+        <article className="step-panel">
+          <p className="sr-only" role="status" aria-live="polite">
+            Selected step: {selected.title} —{' '}
+            {selectedStatus === 'done'
+              ? 'completed'
+              : selectedStatus === 'active'
+                ? 'in progress'
+                : 'upcoming'}
+          </p>
           <div className="step-panel-head">
             <h3>{selected.title}</h3>
             <span className={`step-status is-${selectedStatus}`}>
@@ -324,6 +383,16 @@ function DemoContent({ project }: { project: DemoProject }) {
                   : 'Upcoming'}
             </span>
           </div>
+          {!allDone && activeStep && (
+            <p className="next-step-card">
+              <strong>Next from you:</strong>{' '}
+              {selectedStatus === 'done'
+                ? `now on “${activeStep.title}” (${activeStep.ownerMinutes} min)`
+                : activeStep.id === selected.id
+                  ? `${selected.ownerAction} (${selected.ownerMinutes} min)`
+                  : `finish “${activeStep.title}” first (${activeStep.ownerMinutes} min)`}
+            </p>
+          )}
 
           <dl className="step-details">
             <div className="step-row">
@@ -345,7 +414,8 @@ function DemoContent({ project }: { project: DemoProject }) {
           </dl>
 
           <p className="nudge">
-            💡 <strong>Smart suggestion:</strong>{' '}
+            <Lightbulb size={16} aria-hidden="true" />{' '}
+            <strong>Smart suggestion:</strong>{' '}
             {allDone
               ? 'All steps complete — your Handover Kit and Login Vault are ready in the Document Vault.'
               : selected.nudge}
@@ -394,7 +464,8 @@ function DemoContent({ project }: { project: DemoProject }) {
             )}
             {allDone && (
               <span className="step-done-note">
-                🎉 Demo complete — launch approved.
+                <PartyPopper size={16} aria-hidden="true" /> Demo complete —
+                launch approved.
               </span>
             )}
           </div>
@@ -403,7 +474,9 @@ function DemoContent({ project }: { project: DemoProject }) {
 
       <div className="demo-two-col">
         <section className="vault-card" aria-labelledby="vault-heading">
-          <h3 id="vault-heading">🔐 Document Vault</h3>
+          <h3 id="vault-heading">
+            <Lock size={18} aria-hidden="true" /> Document Vault
+          </h3>
           <ul className="vault-list">
             {project.documents.map((doc) => (
               <li className="vault-item" key={doc.id}>
@@ -422,7 +495,9 @@ function DemoContent({ project }: { project: DemoProject }) {
         </section>
 
         <section className="chat-card" aria-labelledby="chat-heading">
-          <h3 id="chat-heading">💬 Consultant Chat</h3>
+          <h3 id="chat-heading">
+            <MessageCircle size={18} aria-hidden="true" /> Consultant Chat
+          </h3>
           <div className="chat-thread">
             {project.messages.map((message) => (
               <div

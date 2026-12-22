@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { getApiErrorMessage } from '../lib/api'
 import { useDemoAdmin, useSaveDemo } from '../lib/queries'
+import { AdminError, AdminLoading } from '../components/States'
 
 const textFields: Array<{ key: string; label: string; textarea?: boolean }> = [
   { key: 'name', label: 'Project name' },
@@ -33,14 +34,20 @@ export function DemoPage() {
   const query = useDemoAdmin()
 
   if (query.isLoading) {
-    return <div className="card">Loading demo project…</div>
+    return (
+      <div className="card">
+        <AdminLoading label="Loading demo project…" />
+      </div>
+    )
   }
 
   if (query.isError) {
     return (
-      <div className="notice is-error" role="alert">
-        {getApiErrorMessage(query.error)}
-      </div>
+      <AdminError
+        error={query.error}
+        onRetry={() => query.refetch()}
+        title="We could not load the demo project."
+      />
     )
   }
 

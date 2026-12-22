@@ -7,6 +7,7 @@ import {
   useUpdateSupportRequest,
 } from '../lib/queries'
 import type { SupportRequestRecord } from '../lib/types'
+import { AdminEmpty, AdminError, AdminLoading } from '../components/States'
 
 const statuses = ['new', 'in_progress', 'resolved', 'closed']
 
@@ -76,12 +77,19 @@ export function SupportRequestsPage() {
           </span>
         </div>
 
-        {query.isError && (
-          <div className="notice is-error">{getApiErrorMessage(query.error)}</div>
-        )}
-
-        {!query.isLoading && requests.length === 0 ? (
-          <p className="muted">No support requests found.</p>
+        {query.isLoading ? (
+          <AdminLoading label="Loading support requests…" />
+        ) : query.isError ? (
+          <AdminError
+            error={query.error}
+            onRetry={() => query.refetch()}
+            title="We could not load support requests."
+          />
+        ) : requests.length === 0 ? (
+          <AdminEmpty
+            title="No support requests found"
+            description="Messages sent from the contact and answers pages appear here."
+          />
         ) : (
           <div className="stack">
             {requests.map((ticket) => (

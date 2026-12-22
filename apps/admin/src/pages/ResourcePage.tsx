@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { SearchSelect } from '../components/ui/search-select'
+import { AdminEmpty, AdminError, AdminLoading } from '../components/States'
 import { getApiErrorMessage } from '../lib/api'
 import {
   useAdminList,
@@ -36,6 +37,15 @@ function emptyFormValue(field: FieldDef): FormValue {
   return ''
 }
 
+function isValidJson(text: string): boolean {
+  try {
+    JSON.parse(text)
+    return true
+  } catch {
+    return false
+  }
+}
+
 function formatCell(value: unknown): string {
   if (value === null || value === undefined) return '—'
   if (typeof value === 'boolean') return value ? 'Yes' : 'No'
@@ -59,6 +69,7 @@ export function ResourcePage({ resourceKey }: { resourceKey: string }) {
   const [formError, setFormError] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [dirty, setDirty] = useState(false)
 
   const def = getResourceDef(resourceKey)
   const needsProducts = useMemo(
@@ -91,6 +102,7 @@ export function ResourcePage({ resourceKey }: { resourceKey: string }) {
     setEditing({ mode: 'create' })
     setFormError('')
     setMessage('')
+    setDirty(false)
   }
 
   function openEdit(record: AdminRecord) {
@@ -102,10 +114,12 @@ export function ResourcePage({ resourceKey }: { resourceKey: string }) {
     setEditing({ mode: 'edit', record })
     setFormError('')
     setMessage('')
+    setDirty(false)
   }
 
   function setField(name: string, value: FormValue) {
     setForm((prev) => ({ ...prev, [name]: value }))
+    setDirty(true)
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -157,6 +171,7 @@ export function ResourcePage({ resourceKey }: { resourceKey: string }) {
           : undefined
       await saveMutation.mutateAsync({ id, payload })
       setEditing(null)
+      setDirty(false)
       setMessage('Saved successfully.')
     } catch (err) {
       setFormError(getApiErrorMessage(err))
@@ -185,6 +200,7 @@ export function ResourcePage({ resourceKey }: { resourceKey: string }) {
       : [...current, productId]
     setField(fieldName, next)
   }
+
 
   return (
     <div className="stack">
@@ -219,7 +235,7 @@ export function ResourcePage({ resourceKey }: { resourceKey: string }) {
         </div>
 
         {editing && (
-          <form className="card form-panel" onSubmit={handleSubmit}>
+          <form className="card form-panel resource-form" onSubmit={handleSubmit}>
             <h2>
               {editing.mode === 'create'
                 ? `New ${def.label.replace(/s$/, '')}`
@@ -301,15 +317,34 @@ export function ResourcePage({ resourceKey }: { resourceKey: string }) {
                         })}
                       </div>
                     ) : field.type === 'json' ? (
-                      <textarea
-                        id={`field-${field.name}`}
-                        value={String(value ?? '')}
-                        disabled={disabled}
-                        onChange={(event) =>
-                          setField(field.name, event.target.value)
-                        }
-                        placeholder="JSON…"
-                      />
+                      <>
+                        <textarea
+                          id={`field-${field.name}`}
+                          value={String(value ?? '')}
+                          disabled={disabled}
+                          aria-invalid={
+                            String(value ?? '').trim() !== '' &&
+                            !isValidJson(String(value ?? ''))
+                          }
+                          onChange={(event) =>
+                            setField(field.name, event.target.value)
+                          }
+                          placeholder="Enter JSON, for example [] or {}"
+                        />
+                        {String(value ?? '').trim() !== '' && (
+                          <span
+                            className={
+                              isValidJson(String(value ?? ''))
+                                ? 'hint'
+                                : 'hint field-error'
+                            }
+                          >
+                            {isValidJson(String(value ?? ''))
+                              ? 'Valid JSON'
+                              : 'Not valid JSON yet — check brackets, quotes and commas.'}
+                          </span>
+                        )}
+                      </>
                     ) : field.type === 'list' ? (
                       <textarea
                         id={`field-${field.name}`}
@@ -349,7 +384,7 @@ export function ResourcePage({ resourceKey }: { resourceKey: string }) {
               })}
             </div>
 
-            <div className="form-actions">
+            <div className="form-actions sticky-actions">
               <button
                 type="submit"
                 className="btn btn-primary"
@@ -364,16 +399,32 @@ export function ResourcePage({ resourceKey }: { resourceKey: string }) {
               >
                 Cancel
               </button>
+              {dirty && (
+                <span className="muted" role="status" aria-live="polite">
+                  Unsaved changes
+                </span>
+              )}
             </div>
           </form>
         )}
 
-        {listQuery.isError ? (
-          <div className="notice is-error" role="alert">
-            {getApiErrorMessage(listQuery.error)}
-          </div>
-        ) : rows.length === 0 && !listQuery.isLoading ? (
-          <p className="muted">No records found.</p>
+        {listQuery.isLoading ? (
+          <AdminLoading label={`Loading ${def.label.toLowerCase()}…`} />
+        ) : listQuery.isError ? (
+          <AdminError
+            error={listQuery.error}
+            onRetry={() => listQuery.refetch()}
+            title={`We could not load ${def.label.toLowerCase()}.`}
+          />
+        ) : rows.length === 0 ? (
+          <AdminEmpty
+            title={search.trim() ? 'No matching records' : 'No records yet'}
+            description={
+              search.trim()
+                ? 'Try a different search word, or clear the search box.'
+                : 'Add the first record with the button above.'
+            }
+          />
         ) : (
           <div className="table-wrap">
             <table className="admin-table">

@@ -17,9 +17,11 @@ import { Route as BusinessesRouteImport } from './routes/businesses'
 import { Route as CommunityRouteImport } from './routes/community'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DemoRouteImport } from './routes/demo'
+import { Route as DocumentsRouteImport } from './routes/documents'
 import { Route as HowWeWorkRouteImport } from './routes/how-we-work'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PackagesRouteImport } from './routes/packages'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RoadmapRouteImport } from './routes/roadmap'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as TestimonialsRouteImport } from './routes/testimonials'
@@ -71,6 +73,11 @@ const DemoRoute = DemoRouteImport.update({
   path: '/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocumentsRoute = DocumentsRouteImport.update({
+  id: '/documents',
+  path: '/documents',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HowWeWorkRoute = HowWeWorkRouteImport.update({
   id: '/how-we-work',
   path: '/how-we-work',
@@ -84,6 +91,11 @@ const LoginRoute = LoginRouteImport.update({
 const PackagesRoute = PackagesRouteImport.update({
   id: '/packages',
   path: '/packages',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RoadmapRoute = RoadmapRouteImport.update({
@@ -146,9 +158,11 @@ export interface FileRoutesByFullPath {
   '/community': typeof CommunityRoute
   '/contact': typeof ContactRoute
   '/demo': typeof DemoRoute
+  '/documents': typeof DocumentsRoute
   '/how-we-work': typeof HowWeWorkRoute
   '/login': typeof LoginRoute
   '/packages': typeof PackagesRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/roadmap': typeof RoadmapRoute
   '/search': typeof SearchRoute
   '/testimonials': typeof TestimonialsRoute
@@ -169,9 +183,11 @@ export interface FileRoutesByTo {
   '/community': typeof CommunityRoute
   '/contact': typeof ContactRoute
   '/demo': typeof DemoRoute
+  '/documents': typeof DocumentsRoute
   '/how-we-work': typeof HowWeWorkRoute
   '/login': typeof LoginRoute
   '/packages': typeof PackagesRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/roadmap': typeof RoadmapRoute
   '/search': typeof SearchRoute
   '/testimonials': typeof TestimonialsRoute
@@ -193,9 +209,11 @@ export interface FileRoutesById {
   '/community': typeof CommunityRoute
   '/contact': typeof ContactRoute
   '/demo': typeof DemoRoute
+  '/documents': typeof DocumentsRoute
   '/how-we-work': typeof HowWeWorkRoute
   '/login': typeof LoginRoute
   '/packages': typeof PackagesRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/roadmap': typeof RoadmapRoute
   '/search': typeof SearchRoute
   '/testimonials': typeof TestimonialsRoute
@@ -218,9 +236,11 @@ export interface FileRouteTypes {
     | '/community'
     | '/contact'
     | '/demo'
+    | '/documents'
     | '/how-we-work'
     | '/login'
     | '/packages'
+    | '/reset-password'
     | '/roadmap'
     | '/search'
     | '/testimonials'
@@ -241,9 +261,11 @@ export interface FileRouteTypes {
     | '/community'
     | '/contact'
     | '/demo'
+    | '/documents'
     | '/how-we-work'
     | '/login'
     | '/packages'
+    | '/reset-password'
     | '/roadmap'
     | '/search'
     | '/testimonials'
@@ -264,9 +286,11 @@ export interface FileRouteTypes {
     | '/community'
     | '/contact'
     | '/demo'
+    | '/documents'
     | '/how-we-work'
     | '/login'
     | '/packages'
+    | '/reset-password'
     | '/roadmap'
     | '/search'
     | '/testimonials'
@@ -288,9 +312,11 @@ export interface RootRouteChildren {
   CommunityRoute: typeof CommunityRoute
   ContactRoute: typeof ContactRoute
   DemoRoute: typeof DemoRoute
+  DocumentsRoute: typeof DocumentsRoute
   HowWeWorkRoute: typeof HowWeWorkRoute
   LoginRoute: typeof LoginRoute
   PackagesRoute: typeof PackagesRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   RoadmapRoute: typeof RoadmapRoute
   SearchRoute: typeof SearchRoute
   TestimonialsRoute: typeof TestimonialsRoute
@@ -361,6 +387,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DemoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/documents': {
+      id: '/documents'
+      path: '/documents'
+      fullPath: '/documents'
+      preLoaderRoute: typeof DocumentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/how-we-work': {
       id: '/how-we-work'
       path: '/how-we-work'
@@ -380,6 +413,13 @@ declare module '@tanstack/react-router' {
       path: '/packages'
       fullPath: '/packages'
       preLoaderRoute: typeof PackagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/roadmap': {
@@ -464,9 +504,11 @@ const rootRouteChildren: RootRouteChildren = {
   CommunityRoute: CommunityRoute,
   ContactRoute: ContactRoute,
   DemoRoute: DemoRoute,
+  DocumentsRoute: DocumentsRoute,
   HowWeWorkRoute: HowWeWorkRoute,
   LoginRoute: LoginRoute,
   PackagesRoute: PackagesRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   RoadmapRoute: RoadmapRoute,
   SearchRoute: SearchRoute,
   TestimonialsRoute: TestimonialsRoute,

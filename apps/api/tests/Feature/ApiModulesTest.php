@@ -213,4 +213,68 @@ class ApiModulesTest extends TestCase
         $this->getJson('/api/v1/roadmap/progress')->assertUnauthorized();
         $this->getJson('/api/v1/demo/progress')->assertUnauthorized();
     }
+
+    public function test_public_content_validates_filters_and_returns_404_for_unknown_records(): void
+    {
+        $this->getJson('/api/v1/products?category=unknown')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['category']);
+
+        $this->getJson('/api/v1/ideas?category=unknown')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['category']);
+
+        $this->getJson('/api/v1/businesses?category=unknown&risk=extreme')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['category', 'risk']);
+
+        $this->postJson('/api/v1/packages/recommend', [
+            'hoursPerWeek' => 0,
+            'launchDays' => 7,
+            'budget' => 'unlimited',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['hours_per_week', 'launch_days', 'budget']);
+
+        $this->getJson('/api/v1/ideas/not-a-section')->assertNotFound();
+        $this->getJson('/api/v1/products/not-a-product')->assertNotFound();
+        $this->getJson('/api/v1/businesses/not-a-business')->assertNotFound();
+    }
+
+    public function test_search_returns_grouped_results(): void
+    {
+        $response = $this->getJson('/api/v1/search?q=registration')
+            ->assertOk()
+            ->assertJsonStructure([
+                'data' => [
+                    'query',
+                    'total',
+                    'groups' => [['key', 'label', 'type', 'items']],
+                ],
+            ]);
+
+        $this->assertGreaterThan(0, (int) $response->json('data.total'));
+
+        $this->getJson('/api/v1/search?q=zzzznotfoundzzzz')
+            ->assertOk()
+            ->assertJsonPath('data.total', 0);
+    }
+
+    public function test_support_requests_are_rate_limited(): void
+    {
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->postJson('/api/v1/support/requests', [
+                'name' => 'Rate User '.$attempt,
+                'email' => 'rate'.$attempt.'@example.com',
+                'topic' => 'setup',
+                'message' => 'Please help me register my company.',
+            ])->assertCreated();
+        }
+
+        $this->postJson('/api/v1/support/requests', [
+            'name' => 'Rate User 6',
+            'email' => 'rate6@example.com',
+            'topic' => 'setup',
+            'message' => 'One request too many.',
+        ])->assertStatus(429)->assertJsonStructure(['message']);
+    }
 }

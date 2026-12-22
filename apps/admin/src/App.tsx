@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { Menu } from 'lucide-react'
 import {
   AUTH_TOKEN_KEY,
   AUTH_USER_KEY,
   getApiErrorMessage,
   getApiErrorStatus,
+  setAuthEventHandlers,
 } from './lib/api'
 import { useAdminMe, useLogout } from './lib/queries'
-import { getResourceDef, resources } from './lib/resources'
+import { getResourceDef } from './lib/resources'
 import type { AdminUser } from './lib/types'
+import { AdminSidebarNav, NavDrawer } from './components/NavDrawer'
 import { LoginPage } from './components/LoginPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { ResourcePage } from './pages/ResourcePage'
@@ -20,36 +23,6 @@ import { UsersPage } from './pages/UsersPage'
 import { DocumentsPage } from './pages/DocumentsPage'
 import { BookingsPage } from './pages/BookingsPage'
 import { ReviewsPage } from './pages/ReviewsPage'
-
-const resourceGroups: Array<{ label: string; keys: string[] }> = [
-  {
-    label: 'Catalog',
-    keys: ['products', 'packages', 'effort-modes'],
-  },
-  {
-    label: 'Plan builder',
-    keys: ['company-structures', 'investment-options', 'plan-presets'],
-  },
-  {
-    label: 'Businesses',
-    keys: ['businesses', 'business-playbooks'],
-  },
-  {
-    label: 'Site content',
-    keys: ['ideas', 'faqs', 'community-spaces', 'community-threads', 'support-channels'],
-  },
-]
-
-const specialNav: Array<{ key: string; label: string }> = [
-  { key: 'operations', label: 'How we work' },
-  { key: 'roadmap', label: 'Roadmap' },
-  { key: 'demo', label: 'Demo project' },
-  { key: 'bookings', label: 'Bookings' },
-  { key: 'reviews', label: 'Reviews' },
-  { key: 'documents', label: 'Documents' },
-  { key: 'support-requests', label: 'Support requests' },
-  { key: 'users', label: 'Users' },
-]
 
 const pageTitles: Record<string, { title: string; description: string }> = {
   overview: {
@@ -111,37 +84,69 @@ export function App() {
   )
   const [user, setUser] = useState<AdminUser | null>(readStoredUser)
   const [view, setView] = useState('overview')
+  const [navOpen, setNavOpen] = useState(false)
+  const closeNav = useCallback(() => setNavOpen(false), [])
+  const navTriggerRef = useRef<HTMLButtonElement>(null)
+  const [authNotice, setAuthNotice] = useState('')
 
   const meQuery = useAdminMe(Boolean(token))
 
-  function clearSession() {
+  const clearSession = useCallback(() => {
     window.localStorage.removeItem(AUTH_TOKEN_KEY)
     window.localStorage.removeItem(AUTH_USER_KEY)
     setToken(null)
     setUser(null)
     queryClient.clear()
-  }
+  }, [queryClient])
+
+  // Wire the API 401 handler: refresh updates the token; a failed refresh or
+  // an ended session returns to the login screen with a clear message.
+  useEffect(() => {
+    setAuthEventHandlers({
+      onTokenRefreshed: (nextToken) => {
+        setToken(nextToken)
+      },
+      onSessionExpired: () => {
+        setAuthNotice('Your session has ended. Sign in again.')
+        clearSession()
+      },
+    })
+
+    return () => setAuthEventHandlers({})
+  }, [clearSession])
 
   useEffect(() => {
     if (meQuery.data) {
+      if (!meQuery.data.isAdmin) {
+        setAuthNotice(
+          'This account does not have admin access. Sign in with an admin account.',
+        )
+        clearSession()
+        return
+      }
       setUser(meQuery.data)
       window.localStorage.setItem(AUTH_USER_KEY, JSON.stringify(meQuery.data))
-      if (!meQuery.data.isAdmin) {
-        clearSession()
-      }
     }
-  }, [meQuery.data])
+  }, [meQuery.data, clearSession])
 
   useEffect(() => {
     if (meQuery.isError && token) {
       const status = getApiErrorStatus(meQuery.error)
       if (status === 401 || status === 403) {
+        setAuthNotice('Your session has ended. Sign in again.')
         clearSession()
       }
     }
-  }, [meQuery.isError, meQuery.error, token])
+  }, [meQuery.isError, meQuery.error, token, clearSession])
 
   function handleLogin(nextToken: string, nextUser: AdminUser) {
+    if (!nextUser.isAdmin) {
+      setAuthNotice(
+        'This account does not have admin access. Sign in with an admin account.',
+      )
+      return
+    }
+    setAuthNotice('')
     window.localStorage.setItem(AUTH_TOKEN_KEY, nextToken)
     window.localStorage.setItem(AUTH_USER_KEY, JSON.stringify(nextUser))
     setToken(nextToken)
@@ -157,7 +162,7 @@ export function App() {
   }
 
   if (!token) {
-    return <LoginPage onLogin={handleLogin} />
+    return <LoginPage onLogin={handleLogin} notice={authNotice} />
   }
 
   if (meQuery.isLoading) {
@@ -201,79 +206,41 @@ export function App() {
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
-        <div className="admin-brand">
-          <div className="admin-brand-mark">BL</div>
-          <div>
-            <strong>BizLaunch Admin</strong>
-            <span>Backend manager</span>
-          </div>
-        </div>
-
-        <div>
-          <div className="nav-group-label">Overview</div>
-          <ul className="nav-list">
-            <li>
-              <button
-                type="button"
-                className={`nav-button ${view === 'overview' ? 'is-active' : ''}`}
-                onClick={() => setView('overview')}
-              >
-                Dashboard
-              </button>
-            </li>
-          </ul>
-        </div>
-
-        {resourceGroups.map((group) => (
-          <div key={group.label}>
-            <div className="nav-group-label">{group.label}</div>
-            <ul className="nav-list">
-              {group.keys.map((key) => {
-                const def = getResourceDef(key)
-                if (!def) return null
-                return (
-                  <li key={key}>
-                    <button
-                      type="button"
-                      className={`nav-button ${view === key ? 'is-active' : ''}`}
-                      onClick={() => setView(key)}
-                    >
-                      {def.label}
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        ))}
-
-        <div>
-          <div className="nav-group-label">Site & inbox</div>
-          <ul className="nav-list">
-            {specialNav.map((item) => (
-              <li key={item.key}>
-                <button
-                  type="button"
-                  className={`nav-button ${view === item.key ? 'is-active' : ''}`}
-                  onClick={() => setView(item.key)}
-                >
-                  {item.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <p className="muted" style={{ padding: '0 10px', color: '#8aa1ca' }}>
-          {resources.length} content groups managed
-        </p>
+        <AdminSidebarNav
+          view={view}
+          onSelect={(key) => {
+            setView(key)
+            setNavOpen(false)
+          }}
+        />
       </aside>
+
+      <NavDrawer
+        open={navOpen}
+        view={view}
+        onSelect={setView}
+        onClose={closeNav}
+        triggerRef={navTriggerRef}
+      />
 
       <main className="admin-main">
         <header className="admin-topbar">
-          <div>
-            <h1>{titleInfo.title}</h1>
-            {titleInfo.description && <p>{titleInfo.description}</p>}
+          <div className="topbar-title">
+            <button
+              type="button"
+              className="icon-button nav-toggle"
+              aria-label="Open navigation"
+              aria-expanded={navOpen}
+              aria-controls="admin-nav-drawer"
+              onClick={() => setNavOpen(true)}
+              ref={navTriggerRef}
+            >
+              <Menu size={22} aria-hidden="true" />
+            </button>
+            <div>
+              <h1>{titleInfo.title}</h1>
+              {titleInfo.description && <p>{titleInfo.description}</p>}
+            </div>
           </div>
           <div className="user-chip">
             <span>

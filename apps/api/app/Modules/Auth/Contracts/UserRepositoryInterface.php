@@ -10,4 +10,7 @@ interface UserRepositoryInterface
     public function create(array $attributes): User;
 
     public function find(int $id): ?User;
+
+    /** @param array<string, mixed> $attributes */
+    public function update(User $user, array $attributes): User;
 }
