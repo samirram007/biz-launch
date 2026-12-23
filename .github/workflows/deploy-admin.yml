@@ -1,0 +1,98 @@
+name: Admin CI/CD
+
+# CI (build):  every branch
+# CD (deploy): main only, ships the exact files produced by the build job
+#
+on:
+  push:
+    branches:
+      - '**'
+    paths:
+      - 'frontend/apps/admin/**'
+      - 'frontend/package.json'
+      - 'frontend/pnpm-lock.yaml'
+      - 'frontend/pnpm-workspace.yaml'
+      - '.github/workflows/deploy-admin.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build admin
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: checkout code
+        uses: actions/checkout@v7
+
+      # pnpm version comes from "packageManager" in frontend/package.json
+      - name: setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: frontend/package.json
+
+      - name: setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Also runs the TypeScript check
+      - name: Build UI
+        env:
+          VITE_API_URL: https://biz-launch-api.ctrlaltfix.in/api/v1
+        run: pnpm build:admin
+
+      - name: upload build
+        uses: actions/upload-artifact@v7
+        with:
+          name: admin-build
+          path: frontend/apps/admin/dist
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: Deploy admin
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Never run two admin deployments at once
+    concurrency:
+      group: deploy-admin
+    env:
+      DEPLOY_PATH: ${{ secrets.VPS_PATH_ADMIN }}
+      SSH_TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+      RSYNC_RSH: ssh -p 22 -o StrictHostKeyChecking=no
+
+    steps:
+      # rsync --delete on an empty path would wipe the SSH user's home directory
+      - name: check deploy path
+        run: |
+          case "$DEPLOY_PATH" in
+            /?*) ;;
+            *) echo "::error::Secret VPS_PATH_ADMIN must be set to an absolute path"; exit 1 ;;
+          esac
+
+      - name: download build
+        uses: actions/download-artifact@v8
+        with:
+          name: admin-build
+          path: dist
+
+      - name: setup ssh
+        uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_KEY }}
+
+      - name: output to server
+        run: rsync -avz --delete dist/ "$SSH_TARGET:$DEPLOY_PATH/"

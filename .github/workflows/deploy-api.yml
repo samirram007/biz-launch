@@ -1,0 +1,142 @@
+name: API CI/CD
+
+# CI (build):  every branch
+# CD (deploy): main only, ships the exact files produced by the build job
+#
+# Required repository secrets (deploy only):
+#   SSH_KEY, SSH_USER, SSH_HOST
+#   VPS_PATH_API - absolute path of the Laravel API (web root is <path>/public)
+#
+# The API's .env and storage/ live only on the server and are never overwritten.
+
+on:
+  push:
+    branches:
+      - '**'
+    paths:
+      - 'api/**'
+      - '.github/workflows/deploy-api.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build api
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+
+    steps:
+      - name: checkout code
+        uses: actions/checkout@v7
+
+      # composer.lock contains packages that need PHP >= 8.4.1
+      - name: setup php
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite, gd, intl
+          tools: composer:v2
+          coverage: none
+
+      - name: dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      # Throwaway keys for the tests; this .env is not packaged
+      - name: tests
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan jwt:secret --force
+          php artisan test
+
+      - name: production dependencies
+        run: composer install --no-dev --no-scripts --no-interaction --prefer-dist --optimize-autoloader
+
+      # tar keeps file permissions and dotfiles such as public/.htaccess
+      - name: package
+        run: |
+          tar -czf "$RUNNER_TEMP/api.tar.gz" \
+            --exclude='./.env*' \
+            --exclude='./storage' \
+            --exclude='./tests' \
+            --exclude='./node_modules' \
+            --exclude='./bootstrap/cache/*.php' \
+            .
+
+      - name: upload build
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-build
+          path: ${{ runner.temp }}/api.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: Deploy api
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Never run two api deployments at once
+    concurrency:
+      group: deploy-api
+    env:
+      DEPLOY_PATH: ${{ secrets.VPS_PATH_API }}
+      SSH_TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+      RSYNC_RSH: ssh -p 22 -o StrictHostKeyChecking=no
+
+    steps:
+      # rsync --delete on an empty path would wipe the SSH user's home directory
+      - name: check deploy path
+        run: |
+          case "$DEPLOY_PATH" in
+            /?*) ;;
+            *) echo "::error::Secret VPS_PATH_API must be set to an absolute path"; exit 1 ;;
+          esac
+
+      - name: download build
+        uses: actions/download-artifact@v8
+        with:
+          name: api-build
+          path: .
+
+      - name: setup ssh
+        uses: webfactory/ssh-agent@v0.10.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_KEY }}
+
+      - name: check server .env
+        run: |
+          $RSYNC_RSH "$SSH_TARGET" "test -f '$DEPLOY_PATH/.env'" || {
+            echo "::error::Cannot connect, or .env is missing in VPS_PATH_API on the server"
+            exit 1
+          }
+
+      - name: output to server
+        run: |
+          mkdir release
+          tar -xzf api.tar.gz -C release
+          rsync -az --no-owner --no-group --delete \
+            --exclude='/.env*' \
+            --exclude='/storage' \
+            --exclude='/public/storage' \
+            --exclude='/bootstrap/cache/*' \
+            release/ "$SSH_TARGET:$DEPLOY_PATH/"
+
+      # No config:cache here: the app calls env() outside config/, which
+      # returns null once the config is cached.
+      - name: migrate and refresh caches
+        run: |
+          $RSYNC_RSH "$SSH_TARGET" "DEPLOY_PATH='$DEPLOY_PATH' bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+          mkdir -p bootstrap/cache storage/logs storage/app/{private,public} \
+            storage/framework/{cache/data,cache/locks,sessions,views}
+          rm -f bootstrap/cache/*.php
+          php artisan package:discover
+          php artisan migrate --force
+          php artisan route:cache
+          REMOTE
