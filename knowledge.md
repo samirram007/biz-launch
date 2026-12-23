@@ -77,6 +77,15 @@ Run from `apps/api/`:
 - **Test:** `php artisan test`
 - **JWT secret:** `php artisan jwt:secret`
 
+## Known problems & open ideas
+- Local MariaDB (`127.0.0.1:3307`) is often down, so DB-backed API routes return 500. `php artisan test` uses in-memory SQLite (`phpunit.xml`). For browser checks, run the API on a throwaway SQLite copy and delete it after.
+- Real Google/GitHub social login is not tested end to end: no provider credentials are set up. Mocked Socialite feature tests cover redirect, callback and error cases.
+- API feature suites live in `apps/api/tests/Feature/`: `AuthTest`, `AdminTest`, `ApiModulesTest`, `CommunityTest`, `DocumentTest`.
+- Rate limits: login 5/min per email+IP and 20/min per IP; register 5/min per IP; support requests 5/min per IP; plus the password-reset limiter.
+- Web loads Google Fonts from `fonts.googleapis.com` in `index.html` (render-blocking third party). Self-hosting is an open improvement.
+- Open UI ideas, not built: dark mode, deep-link URLs for admin views (views are React state only), Hindi/English language toggle, PWA/offline shell, sticky mobile action bar on business/product detail pages. Home page hierarchy, images and animation are covered by `FREEBUFF_UI_MOTION_BUILD.md` and `UI_MOTION_RESEARCH.md`.
+- Every page must stay free of horizontal scroll at 320–1440 px, keep visible focus, AA contrast, and 44 px touch targets.
+
 ## Conventions & gotchas
 - All planning and product decisions live in `idea.md`; keep new docs consistent with the terms used there (Zero Effort / Guided / Self packages, Timeline Tracker, Effort Meter, Document Vault, Takeover Kit).
 - Docs are plain Markdown.

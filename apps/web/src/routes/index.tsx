@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { CategoryPill } from '../components/IdeaBlocks'
 import { PageError } from '../components/QueryState'
+import { RouteScene } from '../components/RouteScene'
 import { SkeletonCards } from '../components/Skeleton'
 import { useIdeas } from '../lib/queries'
 import { Seo, SITE_NAME, SITE_URL } from '../lib/seo'
@@ -160,12 +161,12 @@ function HomePage() {
           <div className="hero-copy">
             <span className="eyebrow">Business setup in India</span>
             <h1>
-              We set up and run your business. <span>You take over any time.</span>
+              Want to start a business, but don’t know where to begin?{' '}
+              <span>Don’t worry. BizLaunch is here to do it for you.</span>
             </h1>
             <p className="hero-lead">
-              Registration, GST, bank account, website, CRM and accounting —
-              handled by one team and one consultant. You give about 3 hours in
-              total. We do the rest in the background.
+              We set up and run your business: registration, GST, bank account,
+              website, CRM and accounting. You take over any time.
             </p>
             <div className="hero-actions">
               <Link to="/packages" className="btn btn-primary">
@@ -187,34 +188,8 @@ function HomePage() {
             </p>
           </div>
 
-          <div className="hero-panel" aria-label="Key numbers">
-            <div className="hero-panel-head">
-              <span className="dot" />
-              Live promise to the owner
-            </div>
-            <p className="hero-panel-quote">
-              “Your business will be live in 21 days. You need to give only 3
-              hours total. We will do the rest in background.”
-            </p>
-            <div className="hero-panel-progress">
-              <div className="hero-panel-progress-head">
-                <span>Step 5 of 8 — Brand + Website</span>
-                <span>50%</span>
-              </div>
-              <div className="progress-track">
-                <div className="progress-fill" style={{ width: '50%' }} />
-              </div>
-            </div>
-            <div className="hero-panel-stats">
-              <div>
-                <strong>18 days</strong>
-                <span>Pvt Ltd + GST + Website example</span>
-              </div>
-              <div>
-                <strong>3.5 hrs</strong>
-                <span>Owner effort for that package</span>
-              </div>
-            </div>
+          <div className="hero-scene">
+            <RouteScene />
           </div>
         </div>
       </section>

@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { ContentImage } from '../../components/ContentImage'
 import { PageError } from '../../components/QueryState'
 import { SkeletonDetail } from '../../components/Skeleton'
 import { getApiErrorStatus } from '../../lib/api'
@@ -153,7 +154,7 @@ function ProductDetailPage() {
           </div>
         </div>
         <div className="biz-detail-hero-media">
-          <img src={product.image} alt="" />
+          <ContentImage src={product.image} alt="" loading="eager" />
         </div>
       </section>
 
@@ -232,7 +233,7 @@ function ProductDetailPage() {
                         to="/products/$productId"
                         params={{ productId: item.id }}
                       >
-                        <img src={item.image} alt="" loading="lazy" />
+                        <ContentImage src={item.image} alt="" loading="lazy" />
                       </Link>
                       <span className="idea-emoji product-emoji">
                         {item.emoji}

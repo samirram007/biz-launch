@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { ContentImage } from '../../components/ContentImage'
 import { HeroFact, PageHero } from '../../components/PageHero'
 import { PageError } from '../../components/QueryState'
 import { SkeletonCards } from '../../components/Skeleton'
@@ -249,7 +250,7 @@ function ProductsPage() {
                         to="/products/$productId"
                         params={{ productId: product.id }}
                       >
-                        <img src={product.image} alt="" loading="lazy" />
+                        <ContentImage src={product.image} alt="" loading="lazy" />
                       </Link>
                       <span className="idea-emoji product-emoji">
                         {product.emoji}

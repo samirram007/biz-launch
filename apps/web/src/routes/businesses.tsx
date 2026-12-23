@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { ListFilter, X } from 'lucide-react'
+import { ContentImage } from '../components/ContentImage'
 import { HeroFact, PageHero } from '../components/PageHero'
 import { PageError } from '../components/QueryState'
 import { SkeletonCards } from '../components/Skeleton'
@@ -430,7 +431,7 @@ function BusinessesPage() {
                       params={{ businessId: item.id }}
                       className="biz-media"
                     >
-                      <img src={item.image} alt="" loading="lazy" />
+                      <ContentImage src={item.image} alt="" loading="lazy" />
                       <span className="idea-emoji biz-emoji">{item.emoji}</span>
                     </Link>
                     <div className="product-top biz-top-row">

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { CommentsSection } from '../components/CommentsSection'
+import { ContentImage } from '../components/ContentImage'
 import { PageError } from '../components/QueryState'
 import { SkeletonDetail } from '../components/Skeleton'
 import { getApiErrorStatus } from '../lib/api'
@@ -139,7 +140,7 @@ function BusinessDetailPage() {
           </div>
         </div>
         <div className="biz-detail-hero-media">
-          <img src={business.image} alt="" />
+          <ContentImage src={business.image} alt="" loading="eager" />
         </div>
       </section>
 
@@ -402,7 +403,7 @@ function BusinessDetailPage() {
                 params={{ businessId: item.id }}
                 className="biz-media"
               >
-                <img src={item.image} alt="" loading="lazy" />
+                <ContentImage src={item.image} alt="" loading="lazy" />
                 <span className="idea-emoji biz-emoji">{item.emoji}</span>
               </Link>
               <div className="product-top biz-top-row">
