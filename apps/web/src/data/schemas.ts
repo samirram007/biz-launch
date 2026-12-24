@@ -479,3 +479,154 @@ export type CompanyStructure = z.infer<typeof companyStructureSchema>
 export type InvestmentOption = z.infer<typeof investmentOptionSchema>
 export type PlanPreset = z.infer<typeof planPresetSchema>
 export type PlanBuilderData = z.infer<typeof planBuilderDataSchema>
+
+// --- Community feed (contract: FREEBUFF_COMMUNITY_FRONTEND.md) ---
+
+export const communityGroupIds = [
+  'say-hello',
+  'ideas',
+  'find-a-partner',
+  'funding',
+  'hire-and-work',
+  'ask-an-expert',
+] as const
+
+export const communitySorts = ['new', 'popular', 'unanswered'] as const
+
+const searchText = z
+  .union([z.string(), z.number()])
+  .transform((value) => String(value).trim().slice(0, 120) || undefined)
+  .optional()
+  .catch(undefined)
+
+/** Bad values are dropped instead of breaking a shared link. */
+export const communitySearchSchema = z.object({
+  sort: z.enum(communitySorts).optional().catch(undefined),
+  q: searchText,
+  city: searchText,
+  page: z.coerce.number().int().min(2).optional().catch(undefined),
+})
+
+export const communityFundingStages = [
+  'idea',
+  'started',
+  'earning',
+  'growing',
+] as const
+export const communityAmountRanges = [
+  'under-5-lakh',
+  '5-25-lakh',
+  '25-lakh-1-crore',
+  'over-1-crore',
+  'discuss',
+] as const
+
+const partnerDetailsSchema = z.object({
+  skillsHave: z.array(z.string()),
+  skillsNeed: z.array(z.string()),
+  timeCommitment: z.string().nullable(),
+})
+const fundingDetailsSchema = z.object({
+  side: z.enum(['seeking', 'investing']),
+  stage: z.enum(communityFundingStages).nullable(),
+  amountRange: z.enum(communityAmountRanges),
+  purpose: z.string().nullable(),
+})
+const workDetailsSchema = z.object({
+  side: z.enum(['hiring', 'available']),
+  skills: z.array(z.string()),
+})
+
+const communityAuthorSchema = z.object({
+  memberId: z.string(),
+  displayName: z.string(),
+})
+
+const communityPostBase = z.object({
+  id: z.number().int().positive(),
+  title: z.string(),
+  excerpt: z.string(),
+  city: z.string().nullable(),
+  remote: z.boolean(),
+  author: communityAuthorSchema,
+  helpfulCount: z.number().int().nonnegative(),
+  commentCount: z.number().int().nonnegative(),
+  isMine: z.boolean(),
+  markedHelpful: z.boolean(),
+  createdAt: z.string(),
+})
+
+const groupDetails = [
+  z.object({ group: z.literal('say-hello'), details: z.null() }),
+  z.object({ group: z.literal('ideas'), details: z.null() }),
+  z.object({ group: z.literal('find-a-partner'), details: partnerDetailsSchema }),
+  z.object({ group: z.literal('funding'), details: fundingDetailsSchema }),
+  z.object({ group: z.literal('hire-and-work'), details: workDetailsSchema }),
+  z.object({ group: z.literal('ask-an-expert'), details: z.null() }),
+] as const
+
+export const communityPostSummarySchema = z.intersection(
+  communityPostBase,
+  z.discriminatedUnion('group', groupDetails),
+)
+export const communityPostSchema = z.intersection(
+  communityPostSummarySchema,
+  z.object({ body: z.string() }),
+)
+export const communityPostPageSchema = z.object({
+  data: z.array(communityPostSummarySchema),
+  meta: z.object({
+    page: z.number().int(),
+    perPage: z.number().int(),
+    total: z.number().int(),
+    lastPage: z.number().int(),
+  }),
+})
+
+const communityReplySchema = z.object({
+  id: z.number().int().positive(),
+  parentId: z.number().int().positive().nullable(),
+  body: z.string(),
+  author: communityAuthorSchema,
+  helpfulCount: z.number().int().nonnegative(),
+  isMine: z.boolean(),
+  markedHelpful: z.boolean(),
+  createdAt: z.string(),
+})
+export const communityCommentSchema = communityReplySchema.extend({
+  replies: z.array(communityReplySchema),
+})
+
+export const communityHelpfulSchema = z.object({
+  markedHelpful: z.boolean(),
+  helpfulCount: z.number().int().nonnegative(),
+})
+
+const emailPattern = /[^\s@]+@[^\s@]+\.[^\s@]{2,}/
+// No lookbehind: older iOS Safari cannot parse it.
+const phonePattern = /(?:^|\D)(?:\+?91[\s-]?|0)?[6-9](?:[\s-]?\d){9}(?!\d)/
+
+/** The API makes the final check; this only gives a faster answer. */
+export const communityCommentBodySchema = z
+  .string()
+  .trim()
+  .min(2, 'Write at least 2 characters.')
+  .max(2000, 'Keep your comment under 2000 characters.')
+  .refine(
+    (value) => !emailPattern.test(value) && !phonePattern.test(value),
+    'Remove the phone number or email address. Comments are public.',
+  )
+
+/** sessionStorage `bizlaunch.community.comment-draft.v1`: draft text by box. */
+export const communityCommentDraftsSchema = z.record(z.string(), z.string())
+
+export type CommunityGroupId = (typeof communityGroupIds)[number]
+export type CommunitySort = (typeof communitySorts)[number]
+export type CommunitySearch = z.infer<typeof communitySearchSchema>
+export type CommunityFundingStage = (typeof communityFundingStages)[number]
+export type CommunityAmountRange = (typeof communityAmountRanges)[number]
+export type CommunityPostSummary = z.infer<typeof communityPostSummarySchema>
+export type CommunityPost = z.infer<typeof communityPostSchema>
+export type CommunityPostPage = z.infer<typeof communityPostPageSchema>
+export type CommunityReply = z.infer<typeof communityReplySchema>
+export type CommunityComment = z.infer<typeof communityCommentSchema>

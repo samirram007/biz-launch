@@ -19,6 +19,7 @@ const primaryNav: Array<{
   { to: '/products', label: 'Products' },
   { to: '/businesses', label: 'Businesses' },
   { to: '/demo', label: 'Demo' },
+  { to: '/community', label: 'Community' },
   { to: '/answers', label: 'Answers' },
 ]
 
@@ -28,6 +29,7 @@ const menuLinks: MenuLink[] = [
   { to: '/products', label: 'Products' },
   { to: '/businesses', label: 'Businesses' },
   { to: '/demo', label: 'Demo' },
+  { to: '/community', label: 'Community' },
   { to: '/answers', label: 'Answers' },
 ]
 
@@ -35,7 +37,6 @@ const moreLinks: MenuLink[] = [
   { to: '/ideas', label: 'Ideas' },
   { to: '/how-we-work', label: 'How we work' },
   { to: '/roadmap', label: 'Roadmap' },
-  { to: '/community', label: 'Community' },
   { to: '/testimonials', label: 'Testimonials' },
   { to: '/contact', label: 'Contact' },
   { to: '/search', label: 'Search' },

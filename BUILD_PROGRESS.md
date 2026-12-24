@@ -12,25 +12,29 @@ Three parts, in order. Do not start a part until the one before is finished and 
 - [ ] 6. Supporting moments: Build/Operate/Transfer, demo marker, Effort Meter
 - [ ] 7. Final verification — **STOP for approval (3)**
 
-## Part 2 — Community frontend (`FREEBUFF_COMMUNITY_FRONTEND.md`)
+## Part 2 — Community frontend (`FREEBUFF_COMMUNITY_SOCIAL.md`, contract in `FREEBUFF_COMMUNITY_FRONTEND.md`)
 
-- [ ] 1. Read required files, check routes and links to `/community`
-- [ ] 2. Move document page to `/community/documents`, add flat routes, update links + sitemap
-- [ ] 3. Header: add Community to primary nav + menu, check 960/1024/1280
-- [ ] 4. Community home: heading, three choices, AI ask box, post list with filters/search, how it works
-- [ ] 5. Create post page with AI draft, guest draft in sessionStorage, warnings
-- [ ] 6. Post detail + introductions + report
-- [ ] 7. Account: My posts + Introductions
-- [ ] 8. Admin: Community posts page
-- [ ] 9. Mock data behind `VITE_COMMUNITY_MOCK=true` (dev only)
-- [ ] 10. Final verification — **STOP for approval (4)**
+Started before Part 1 was finished, at the user's request.
+
+- [x] 1. Update both Community files, the API contract and these checklists to match the social spec
+- [x] 2. Move the document page to `/community/documents`, redirect old `#document-{id}` links, update links + sitemap
+- [x] 3. Header: Community in the primary nav and menu, removed from More
+- [x] 4. Feed, group feeds and post page with comments, using dev-only sample data — **WAITING for approval (4)**
+- [ ] 5. Create post page, enable the feed's Post box and starter prompts, Post button on phones
+- [ ] 6. Edit, delete, save, report and block
+- [ ] 7. Profiles, Connect, messages and notifications
+- [ ] 8. Admin: Community review page
+- [ ] 9. Final verification — **STOP for approval (5)**
 
 ## Part 3 — Community backend (`FREEBUFF_COMMUNITY_BACKEND.md`)
 
 - [ ] 1. Read required files and the API contract
-- [ ] 2. Build API + AI features, connect frontend
-- [ ] 3. Ask before any real paid AI call — **STOP for approval (5)**
-- [ ] 4. Tests + final check of home, `/demo`, Community, sign-in, admin
+- [ ] 2. API: groups, posts, comments, Helpful, saves
+- [ ] 3. API: profiles, connections, messages, notifications, blocks
+- [ ] 4. API: reports, automatic hiding, admin review; fix document links in `/search`
+- [ ] 5. Connect the frontend and delete the sample data
+- [ ] 6. AI: writing help, matching, moderation notes. Ask before any real paid AI call — **STOP for approval (6)**
+- [ ] 7. Tests + final check of home, `/demo`, Community, sign-in, admin
 
 ## Decisions log
 
@@ -41,3 +45,7 @@ Three parts, in order. Do not start a part until the one before is finished and 
 - Verify screenshots are saved in `ui-shots/part1/` (temporary, not part of the app).
 - Part 1 step 4: the box keeps its base `translate` + `scale(1.04)` for the static picture; motion uses `offset-path` with an invisible square anchor inside the box group so the bbox centre (offset anchor) stays on the box body. Timeline is 4.8 s, plays once, Replay appears only at the end.
 - Part 1 step 4: per-stop captions are plain HTML in a fixed-height strip below the scene (2.7 rem), so text never shifts layout and stays ≥ 14.7 px on mobile.
+- Part 2: `/community/new` is not built, so the feed's Post box is disabled and says "coming soon". Without the API the feed says it is not open yet.
+- Part 2: run the sample data with `VITE_COMMUNITY_MOCK=true pnpm dev:web`. It works only in dev mode.
+- Part 2: the funding notice is shown in full on funding posts in the feed as well as on the post page.
+- Part 2: screenshots are in `ui-shots/community/`.

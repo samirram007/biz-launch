@@ -201,7 +201,7 @@ function DocumentsContent() {
               <span className="eyebrow">Vault</span>
               <h2>My documents</h2>
             </div>
-            <Link to="/community" className="btn btn-ghost">
+            <Link to="/community/documents" className="btn btn-ghost">
               Community documents
             </Link>
           </div>

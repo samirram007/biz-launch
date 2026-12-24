@@ -27,11 +27,14 @@ import { Route as SearchRouteImport } from './routes/search'
 import { Route as TestimonialsRouteImport } from './routes/testimonials'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as BusinessesBusinessIdRouteImport } from './routes/businesses_.$businessId'
+import { Route as CommunityPostIdRouteImport } from './routes/community_.$postId'
+import { Route as CommunityDocumentsRouteImport } from './routes/community_.documents'
 import { Route as IdeasIndexRouteImport } from './routes/ideas/index'
 import { Route as IdeasSectionIdRouteImport } from './routes/ideas/$sectionId'
 import { Route as ProductsIndexRouteImport } from './routes/products/index'
 import { Route as ProductsProductIdRouteImport } from './routes/products/$productId'
 import { Route as ShareTokenRouteImport } from './routes/share.$token'
+import { Route as CommunityGGroupRouteImport } from './routes/community_.g.$group'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -123,6 +126,16 @@ const BusinessesBusinessIdRoute = BusinessesBusinessIdRouteImport.update({
   path: '/businesses/$businessId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CommunityPostIdRoute = CommunityPostIdRouteImport.update({
+  id: '/community_/$postId',
+  path: '/community/$postId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CommunityDocumentsRoute = CommunityDocumentsRouteImport.update({
+  id: '/community_/documents',
+  path: '/community/documents',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IdeasIndexRoute = IdeasIndexRouteImport.update({
   id: '/ideas/',
   path: '/ideas/',
@@ -148,6 +161,11 @@ const ShareTokenRoute = ShareTokenRouteImport.update({
   path: '/share/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CommunityGGroupRoute = CommunityGGroupRouteImport.update({
+  id: '/community_/g/$group',
+  path: '/community/g/$group',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -168,11 +186,14 @@ export interface FileRoutesByFullPath {
   '/testimonials': typeof TestimonialsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/businesses/$businessId': typeof BusinessesBusinessIdRoute
+  '/community/$postId': typeof CommunityPostIdRoute
+  '/community/documents': typeof CommunityDocumentsRoute
   '/ideas/$sectionId': typeof IdeasSectionIdRoute
   '/products/$productId': typeof ProductsProductIdRoute
   '/share/$token': typeof ShareTokenRoute
   '/ideas/': typeof IdeasIndexRoute
   '/products/': typeof ProductsIndexRoute
+  '/community/g/$group': typeof CommunityGGroupRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -193,11 +214,14 @@ export interface FileRoutesByTo {
   '/testimonials': typeof TestimonialsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/businesses/$businessId': typeof BusinessesBusinessIdRoute
+  '/community/$postId': typeof CommunityPostIdRoute
+  '/community/documents': typeof CommunityDocumentsRoute
   '/ideas/$sectionId': typeof IdeasSectionIdRoute
   '/products/$productId': typeof ProductsProductIdRoute
   '/share/$token': typeof ShareTokenRoute
   '/ideas': typeof IdeasIndexRoute
   '/products': typeof ProductsIndexRoute
+  '/community/g/$group': typeof CommunityGGroupRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -219,11 +243,14 @@ export interface FileRoutesById {
   '/testimonials': typeof TestimonialsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/businesses_/$businessId': typeof BusinessesBusinessIdRoute
+  '/community_/$postId': typeof CommunityPostIdRoute
+  '/community_/documents': typeof CommunityDocumentsRoute
   '/ideas/$sectionId': typeof IdeasSectionIdRoute
   '/products/$productId': typeof ProductsProductIdRoute
   '/share/$token': typeof ShareTokenRoute
   '/ideas/': typeof IdeasIndexRoute
   '/products/': typeof ProductsIndexRoute
+  '/community_/g/$group': typeof CommunityGGroupRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -246,11 +273,14 @@ export interface FileRouteTypes {
     | '/testimonials'
     | '/auth/callback'
     | '/businesses/$businessId'
+    | '/community/$postId'
+    | '/community/documents'
     | '/ideas/$sectionId'
     | '/products/$productId'
     | '/share/$token'
     | '/ideas/'
     | '/products/'
+    | '/community/g/$group'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -271,11 +301,14 @@ export interface FileRouteTypes {
     | '/testimonials'
     | '/auth/callback'
     | '/businesses/$businessId'
+    | '/community/$postId'
+    | '/community/documents'
     | '/ideas/$sectionId'
     | '/products/$productId'
     | '/share/$token'
     | '/ideas'
     | '/products'
+    | '/community/g/$group'
   id:
     | '__root__'
     | '/'
@@ -296,11 +329,14 @@ export interface FileRouteTypes {
     | '/testimonials'
     | '/auth/callback'
     | '/businesses_/$businessId'
+    | '/community_/$postId'
+    | '/community_/documents'
     | '/ideas/$sectionId'
     | '/products/$productId'
     | '/share/$token'
     | '/ideas/'
     | '/products/'
+    | '/community_/g/$group'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -322,11 +358,14 @@ export interface RootRouteChildren {
   TestimonialsRoute: typeof TestimonialsRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   BusinessesBusinessIdRoute: typeof BusinessesBusinessIdRoute
+  CommunityPostIdRoute: typeof CommunityPostIdRoute
+  CommunityDocumentsRoute: typeof CommunityDocumentsRoute
   IdeasSectionIdRoute: typeof IdeasSectionIdRoute
   ProductsProductIdRoute: typeof ProductsProductIdRoute
   ShareTokenRoute: typeof ShareTokenRoute
   IdeasIndexRoute: typeof IdeasIndexRoute
   ProductsIndexRoute: typeof ProductsIndexRoute
+  CommunityGGroupRoute: typeof CommunityGGroupRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -457,6 +496,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BusinessesBusinessIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/community_/$postId': {
+      id: '/community_/$postId'
+      path: '/community/$postId'
+      fullPath: '/community/$postId'
+      preLoaderRoute: typeof CommunityPostIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/community_/documents': {
+      id: '/community_/documents'
+      path: '/community/documents'
+      fullPath: '/community/documents'
+      preLoaderRoute: typeof CommunityDocumentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ideas/': {
       id: '/ideas/'
       path: '/ideas'
@@ -492,6 +545,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShareTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/community_/g/$group': {
+      id: '/community_/g/$group'
+      path: '/community/g/$group'
+      fullPath: '/community/g/$group'
+      preLoaderRoute: typeof CommunityGGroupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -514,11 +574,14 @@ const rootRouteChildren: RootRouteChildren = {
   TestimonialsRoute: TestimonialsRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   BusinessesBusinessIdRoute: BusinessesBusinessIdRoute,
+  CommunityPostIdRoute: CommunityPostIdRoute,
+  CommunityDocumentsRoute: CommunityDocumentsRoute,
   IdeasSectionIdRoute: IdeasSectionIdRoute,
   ProductsProductIdRoute: ProductsProductIdRoute,
   ShareTokenRoute: ShareTokenRoute,
   IdeasIndexRoute: IdeasIndexRoute,
   ProductsIndexRoute: ProductsIndexRoute,
+  CommunityGGroupRoute: CommunityGGroupRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

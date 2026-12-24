@@ -66,8 +66,17 @@ Admin API routes live under `/api/v1/admin/*` and require a user with `is_admin`
 - Authenticated routes: `/bookings` (GET/POST/DELETE), `/testimonials/mine` (GET), `/testimonials` (POST), `/comments` (POST), `/community/documents` (POST), `/documents/{id}/community` (POST/DELETE).
 - Public routes: `/testimonials`, `/comments`, `/community/documents` + preview/download, `/search?q=` (searches businesses, products, packages, ideas, FAQs, community threads, approved testimonials, community documents).
 - Admin routes: `/admin/bookings` (GET/PATCH/DELETE), `/admin/testimonials` (GET/PATCH/DELETE), `/admin/comments` (GET/DELETE). Admin pages: `BookingsPage.tsx`, `ReviewsPage.tsx`.
-- Web pages: `/login`, `/auth/callback`, `/account`, `/book?package={id}`, `/testimonials`, `/community`, `/search?q=`. Auth state lives in `apps/web/src/lib/auth.tsx`; booking/community hooks live in `lib/community.ts`. Packages page has a “Book this package” button; business detail pages include a comments section.
+- Web pages: `/login`, `/auth/callback`, `/account`, `/book?package={id}`, `/testimonials`, `/community/documents`, `/search?q=`. Auth state lives in `apps/web/src/lib/auth.tsx`; booking/community hooks live in `lib/community.ts`. Packages page has a “Book this package” button; business detail pages include a comments section.
 - Admin dropdowns use the shadcn-style Sheet selector: `apps/admin/src/components/ui/sheet.tsx` (Radix Dialog) and `search-select.tsx`, styled with `.sheet-*` classes in `styles.css`. All native `<select>` controls in the admin app were replaced with this component.
+
+## Community feed (web only, API not built yet)
+- Spec: `FREEBUFF_COMMUNITY_SOCIAL.md`. API contract: end of `FREEBUFF_COMMUNITY_FRONTEND.md`.
+- Routes: `community.tsx` (`/community`, all posts), `community_.g.$group.tsx` (`/community/g/{group}`), `community_.$postId.tsx` (`/community/{postId}`, numbers only, anything else is a 404) and `community_.documents.tsx` (`/community/documents`, the shared document library). Keep them flat; do not create a `community/` folder. `/community#document-{id}` redirects to the documents page.
+- Search params `sort`, `q`, `city`, `page` use `communitySearchSchema`; invalid values are dropped.
+- Code: components in `src/components/community/`, hooks in `src/lib/communityPosts.ts`, groups and the funding notice in `src/data/communityGroups.ts`, Zod types in `src/data/schemas.ts`, styles under `.cm-*`. The older document, booking and testimonial hooks stay in `lib/community.ts`.
+- Sample data: `VITE_COMMUNITY_MOCK=true pnpm dev:web` loads `src/data/communitySamples.dev.ts`. It works only in dev mode and is left out of production builds. Without it, the feed says it is not open yet.
+- Comment drafts are kept in `sessionStorage` under `bizlaunch.community.comment-draft.v1`.
+- Not built: post form, edit, delete, save, report, block, profiles, messages, notifications, admin review.
 
 Run from `apps/api/`:
 
