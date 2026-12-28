@@ -367,6 +367,7 @@ table.admin-table {
 .field input[type='email'],
 .field input[type='password'],
 .field input[type='number'],
+.field input[type='date'],
 .field select,
 .field textarea {
   width: 100%;
@@ -1637,4 +1638,63 @@ body.nav-open {
 
 .field textarea {
   font-size: var(--input-font);
+}
+
+/* Careers */
+.applicant-sheet {
+  width: min(560px, 100vw);
+  max-width: 100vw;
+  overflow-y: auto;
+}
+
+.applicant-body {
+  display: grid;
+  gap: 1.5rem;
+  padding: 18px;
+  overflow-wrap: anywhere;
+}
+
+.applicant-body h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.applicant-facts {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.applicant-facts > div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.applicant-facts dt {
+  font-weight: 600;
+}
+
+.applicant-facts dd {
+  margin: 0;
+}
+
+.applicant-note {
+  margin: 0.25rem 0;
+  white-space: pre-line;
+}
+
+.applicant-events strong {
+  display: block;
+}
+
+.applicant-events {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.applicant-events li {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line, #ddd);
 }

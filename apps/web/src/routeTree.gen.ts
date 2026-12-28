@@ -14,6 +14,7 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as AnswersRouteImport } from './routes/answers'
 import { Route as BookRouteImport } from './routes/book'
 import { Route as BusinessesRouteImport } from './routes/businesses'
+import { Route as CareersRouteImport } from './routes/careers'
 import { Route as CommunityRouteImport } from './routes/community'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DemoRouteImport } from './routes/demo'
@@ -27,6 +28,7 @@ import { Route as SearchRouteImport } from './routes/search'
 import { Route as TestimonialsRouteImport } from './routes/testimonials'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as BusinessesBusinessIdRouteImport } from './routes/businesses_.$businessId'
+import { Route as CareersSlugRouteImport } from './routes/careers_.$slug'
 import { Route as CommunityPostIdRouteImport } from './routes/community_.$postId'
 import { Route as CommunityDocumentsRouteImport } from './routes/community_.documents'
 import { Route as IdeasIndexRouteImport } from './routes/ideas/index'
@@ -59,6 +61,11 @@ const BookRoute = BookRouteImport.update({
 const BusinessesRoute = BusinessesRouteImport.update({
   id: '/businesses',
   path: '/businesses',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CareersRoute = CareersRouteImport.update({
+  id: '/careers',
+  path: '/careers',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CommunityRoute = CommunityRouteImport.update({
@@ -126,6 +133,11 @@ const BusinessesBusinessIdRoute = BusinessesBusinessIdRouteImport.update({
   path: '/businesses/$businessId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CareersSlugRoute = CareersSlugRouteImport.update({
+  id: '/careers_/$slug',
+  path: '/careers/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CommunityPostIdRoute = CommunityPostIdRouteImport.update({
   id: '/community_/$postId',
   path: '/community/$postId',
@@ -173,6 +185,7 @@ export interface FileRoutesByFullPath {
   '/answers': typeof AnswersRoute
   '/book': typeof BookRoute
   '/businesses': typeof BusinessesRoute
+  '/careers': typeof CareersRoute
   '/community': typeof CommunityRoute
   '/contact': typeof ContactRoute
   '/demo': typeof DemoRoute
@@ -186,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/testimonials': typeof TestimonialsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/businesses/$businessId': typeof BusinessesBusinessIdRoute
+  '/careers/$slug': typeof CareersSlugRoute
   '/community/$postId': typeof CommunityPostIdRoute
   '/community/documents': typeof CommunityDocumentsRoute
   '/ideas/$sectionId': typeof IdeasSectionIdRoute
@@ -201,6 +215,7 @@ export interface FileRoutesByTo {
   '/answers': typeof AnswersRoute
   '/book': typeof BookRoute
   '/businesses': typeof BusinessesRoute
+  '/careers': typeof CareersRoute
   '/community': typeof CommunityRoute
   '/contact': typeof ContactRoute
   '/demo': typeof DemoRoute
@@ -214,6 +229,7 @@ export interface FileRoutesByTo {
   '/testimonials': typeof TestimonialsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/businesses/$businessId': typeof BusinessesBusinessIdRoute
+  '/careers/$slug': typeof CareersSlugRoute
   '/community/$postId': typeof CommunityPostIdRoute
   '/community/documents': typeof CommunityDocumentsRoute
   '/ideas/$sectionId': typeof IdeasSectionIdRoute
@@ -230,6 +246,7 @@ export interface FileRoutesById {
   '/answers': typeof AnswersRoute
   '/book': typeof BookRoute
   '/businesses': typeof BusinessesRoute
+  '/careers': typeof CareersRoute
   '/community': typeof CommunityRoute
   '/contact': typeof ContactRoute
   '/demo': typeof DemoRoute
@@ -243,6 +260,7 @@ export interface FileRoutesById {
   '/testimonials': typeof TestimonialsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/businesses_/$businessId': typeof BusinessesBusinessIdRoute
+  '/careers_/$slug': typeof CareersSlugRoute
   '/community_/$postId': typeof CommunityPostIdRoute
   '/community_/documents': typeof CommunityDocumentsRoute
   '/ideas/$sectionId': typeof IdeasSectionIdRoute
@@ -260,6 +278,7 @@ export interface FileRouteTypes {
     | '/answers'
     | '/book'
     | '/businesses'
+    | '/careers'
     | '/community'
     | '/contact'
     | '/demo'
@@ -273,6 +292,7 @@ export interface FileRouteTypes {
     | '/testimonials'
     | '/auth/callback'
     | '/businesses/$businessId'
+    | '/careers/$slug'
     | '/community/$postId'
     | '/community/documents'
     | '/ideas/$sectionId'
@@ -288,6 +308,7 @@ export interface FileRouteTypes {
     | '/answers'
     | '/book'
     | '/businesses'
+    | '/careers'
     | '/community'
     | '/contact'
     | '/demo'
@@ -301,6 +322,7 @@ export interface FileRouteTypes {
     | '/testimonials'
     | '/auth/callback'
     | '/businesses/$businessId'
+    | '/careers/$slug'
     | '/community/$postId'
     | '/community/documents'
     | '/ideas/$sectionId'
@@ -316,6 +338,7 @@ export interface FileRouteTypes {
     | '/answers'
     | '/book'
     | '/businesses'
+    | '/careers'
     | '/community'
     | '/contact'
     | '/demo'
@@ -329,6 +352,7 @@ export interface FileRouteTypes {
     | '/testimonials'
     | '/auth/callback'
     | '/businesses_/$businessId'
+    | '/careers_/$slug'
     | '/community_/$postId'
     | '/community_/documents'
     | '/ideas/$sectionId'
@@ -345,6 +369,7 @@ export interface RootRouteChildren {
   AnswersRoute: typeof AnswersRoute
   BookRoute: typeof BookRoute
   BusinessesRoute: typeof BusinessesRoute
+  CareersRoute: typeof CareersRoute
   CommunityRoute: typeof CommunityRoute
   ContactRoute: typeof ContactRoute
   DemoRoute: typeof DemoRoute
@@ -358,6 +383,7 @@ export interface RootRouteChildren {
   TestimonialsRoute: typeof TestimonialsRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   BusinessesBusinessIdRoute: typeof BusinessesBusinessIdRoute
+  CareersSlugRoute: typeof CareersSlugRoute
   CommunityPostIdRoute: typeof CommunityPostIdRoute
   CommunityDocumentsRoute: typeof CommunityDocumentsRoute
   IdeasSectionIdRoute: typeof IdeasSectionIdRoute
@@ -403,6 +429,13 @@ declare module '@tanstack/react-router' {
       path: '/businesses'
       fullPath: '/businesses'
       preLoaderRoute: typeof BusinessesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/careers': {
+      id: '/careers'
+      path: '/careers'
+      fullPath: '/careers'
+      preLoaderRoute: typeof CareersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/community': {
@@ -496,6 +529,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BusinessesBusinessIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/careers_/$slug': {
+      id: '/careers_/$slug'
+      path: '/careers/$slug'
+      fullPath: '/careers/$slug'
+      preLoaderRoute: typeof CareersSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/community_/$postId': {
       id: '/community_/$postId'
       path: '/community/$postId'
@@ -561,6 +601,7 @@ const rootRouteChildren: RootRouteChildren = {
   AnswersRoute: AnswersRoute,
   BookRoute: BookRoute,
   BusinessesRoute: BusinessesRoute,
+  CareersRoute: CareersRoute,
   CommunityRoute: CommunityRoute,
   ContactRoute: ContactRoute,
   DemoRoute: DemoRoute,
@@ -574,6 +615,7 @@ const rootRouteChildren: RootRouteChildren = {
   TestimonialsRoute: TestimonialsRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   BusinessesBusinessIdRoute: BusinessesBusinessIdRoute,
+  CareersSlugRoute: CareersSlugRoute,
   CommunityPostIdRoute: CommunityPostIdRoute,
   CommunityDocumentsRoute: CommunityDocumentsRoute,
   IdeasSectionIdRoute: IdeasSectionIdRoute,

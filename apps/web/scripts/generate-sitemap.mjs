@@ -34,6 +34,7 @@ const staticPaths = [
   { path: '/community', priority: '0.7', changefreq: 'weekly' },
   { path: '/community/documents', priority: '0.6', changefreq: 'weekly' },
   { path: '/testimonials', priority: '0.6', changefreq: 'weekly' },
+  { path: '/careers', priority: '0.7', changefreq: 'weekly' },
   { path: '/contact', priority: '0.7', changefreq: 'monthly' },
 ]
 

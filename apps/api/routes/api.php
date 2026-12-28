@@ -19,6 +19,11 @@ use App\Modules\Package\Http\Controllers\PackageController;
 use App\Modules\Roadmap\Http\Controllers\RoadmapController;
 use App\Modules\Search\Http\Controllers\SearchController;
 use App\Modules\Support\Http\Controllers\SupportController;
+use App\Modules\Careers\Http\Controllers\AdminCareerApplicationController;
+use App\Modules\Careers\Http\Controllers\AdminCareerJobController;
+use App\Modules\Careers\Http\Controllers\CareerApplicationController;
+use App\Modules\Careers\Http\Controllers\JobApplicationController;
+use App\Modules\Careers\Http\Controllers\CareerJobController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -125,6 +130,15 @@ Route::prefix('v1')->group(function () {
     Route::get('/demo', [DemoController::class, 'show']);
 
     Route::get('/answers', [SupportController::class, 'answers']);
+    Route::get('/careers/jobs', [CareerJobController::class, 'index']);
+    Route::get('/careers/jobs/{slug}', [CareerJobController::class, 'show']);
+    Route::post('/careers/jobs/{slug}/applications', [CareerApplicationController::class, 'store'])
+        ->middleware('throttle:job-applications');
+
+    Route::middleware('auth:api')->group(function () {
+        Route::get('/careers/applications/mine', [JobApplicationController::class, 'mine']);
+        Route::post('/careers/applications/{reference}/withdraw', [JobApplicationController::class, 'withdraw']);
+    });
     Route::get('/faqs', [SupportController::class, 'faqs']);
     Route::get('/support/channels', [SupportController::class, 'channels']);
     Route::post('/support/requests', [SupportController::class, 'store'])->middleware('throttle:support-requests');
@@ -143,6 +157,21 @@ Route::prefix('v1')->group(function () {
         Route::post('/roadmap/phases', [AdminController::class, 'storePhase']);
         Route::put('/roadmap/phases/{phaseId}', [AdminController::class, 'updatePhase']);
         Route::delete('/roadmap/phases/{phaseId}', [AdminController::class, 'destroyPhase']);
+
+        Route::get('/careers/jobs', [AdminCareerJobController::class, 'index']);
+        Route::post('/careers/jobs', [AdminCareerJobController::class, 'store']);
+        Route::get('/careers/jobs/{id}', [AdminCareerJobController::class, 'show']);
+        Route::put('/careers/jobs/{id}', [AdminCareerJobController::class, 'update']);
+        Route::patch('/careers/jobs/{id}', [AdminCareerJobController::class, 'update']);
+        Route::delete('/careers/jobs/{id}', [AdminCareerJobController::class, 'destroy']);
+
+
+        Route::get('/careers/applications', [AdminCareerApplicationController::class, 'index']);
+        Route::get('/careers/applications/{id}', [AdminCareerApplicationController::class, 'show']);
+        Route::patch('/careers/applications/{id}', [AdminCareerApplicationController::class, 'updateStatus']);
+        Route::delete('/careers/applications/{id}', [AdminCareerApplicationController::class, 'destroy']);
+        Route::post('/careers/applications/{id}/notes', [AdminCareerApplicationController::class, 'addNote']);
+        Route::get('/careers/applications/{id}/resume', [AdminCareerApplicationController::class, 'resume']);
 
         Route::get('/support-requests', [AdminController::class, 'supportRequests']);
         Route::get('/support-requests/{id}', [AdminController::class, 'showSupportRequest']);

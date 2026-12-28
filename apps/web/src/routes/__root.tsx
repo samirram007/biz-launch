@@ -38,6 +38,7 @@ const moreLinks: MenuLink[] = [
   { to: '/how-we-work', label: 'How we work' },
   { to: '/roadmap', label: 'Roadmap' },
   { to: '/testimonials', label: 'Testimonials' },
+  { to: '/careers', label: 'Careers' },
   { to: '/contact', label: 'Contact' },
   { to: '/search', label: 'Search' },
 ]
@@ -57,6 +58,7 @@ const footerMoreLinks: MenuLink[] = [
   { to: '/roadmap', label: 'Roadmap' },
   { to: '/community', label: 'Community' },
   { to: '/testimonials', label: 'Testimonials' },
+  { to: '/careers', label: 'Careers' },
 ]
 
 function NotFound() {

@@ -468,6 +468,10 @@ class AuthTest extends TestCase
                         $resolvedUri = '/api/v1/admin/content/products';
                     } elseif (str_contains($route->uri(), 'support-requests/{id}')) {
                         $resolvedUri = '/api/v1/admin/support-requests/'.$ticket;
+                    } elseif (str_contains($route->uri(), 'careers/jobs/{id}')) {
+                        $resolvedUri = '/api/v1/admin/careers/jobs';
+                    } elseif (str_contains($route->uri(), 'careers/applications/{id}')) {
+                        $resolvedUri = '/api/v1/admin/careers/applications';
                     }
 
                     $this->withJwt($adminToken)->getJson($resolvedUri)->assertOk();

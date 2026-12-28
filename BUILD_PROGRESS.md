@@ -49,3 +49,29 @@ Started before Part 1 was finished, at the user's request.
 - Part 2: run the sample data with `VITE_COMMUNITY_MOCK=true pnpm dev:web`. It works only in dev mode.
 - Part 2: the funding notice is shown in full on funding posts in the feed as well as on the post page.
 - Part 2: screenshots are in `ui-shots/community/`.
+
+## Part 4 — Career portal (`CAREER_PORTAL_BUILD_PROMPT.md`)
+
+All three stages are built. The user asked for one run without approval stops.
+
+- [x] 1. Migration only: `job_openings`, `job_applications`, `job_application_events` (new file; old ones untouched)
+- [x] 2. `app/Modules/Careers/` mirrors the Support module (Contracts/Services/Repositories/Facades/Http/Requests/Http/Resources/Models), bound in `ModuleServiceProvider`
+- [x] 3. Routes under `/api/v1`: public jobs index/show + apply, signed-in mine + withdraw, admin jobs CRUD, admin applications list/show/status/notes/erase/resume
+- [x] 4. Rules implemented: open = published and open or future close, drafts 404, closed loads but rejects applying, `user_id` from token only, 422 duplicate + DB unique, resume PDF/DOC/DOCX ≤ 5 MB with real MIME check on the private `local` disk with a random name, file deleted when saving fails, download as attachment with `nosniff`, no path/URL returned, `job-applications` rate limiter (10/min + 60/min IP), honeypot `website`, consent required, withdraw before hired/rejected, job with applications cannot be deleted, erase removes resume + events, every status change logged with the admin, applicant sees status only, confirmation mail through Laravel mail (array/log; failure does not fail the application)
+- [x] 5. `tests/Feature/CareersTest.php`: 25 tests, 165 assertions — all pass. Full suite: 63 passed, 886 assertions
+- [x] 6. `php artisan test` green (63 passed); no new dependencies, no commits, no seeding
+- [x] 7. Stage 2, website: `/careers`, `/careers/{slug}` with the application form, "My job applications" in `/account`, links in More and the footer, sitemap entry
+- [x] 8. Stage 3, admin: Careers: jobs and Careers: applicants
+- [x] 9. Browser check of the full path on a throwaway SQLite database, 320-1440 px. Screenshots in `ui-shots/careers/`
+- [ ] 10. Run `php artisan migrate` on the real database (it was offline)
+- [ ] 11. Before launch: decide how long to keep applicant data, and review the consent text
+
+### Decisions log
+- Part 4: resume saved with `$file->store('careers/resumes', 'local')` and the file is deleted in the controller's `catch` block when the DB write fails.
+- Part 4: `JobApplicationResource` falls back to `JobApplication::find()` when given an array (the repo returns arrays for lists) so `mine`, admin list and admin detail all render.
+- Part 4: events are ordered newest first; the admin detail response shows them in that order and each event carries `old_status`/`new_status` plus `by`/`admin`.
+- Part 4: `PATCH` was added alongside `PUT` on admin job updates because the panel uses PATCH.
+- Part 4: admin job delete returns 422 when applications exist (close instead).
+- Part 4: the admin list returns plain objects; the detail returns the resource so events and admin names appear.
+- Part 4: `tests/Feature/AuthTest.php` needed a URI override for the new admin `{id}` routes so the admin-route coverage test can GET a list instead.
+- Part 4: fixes made after Stage 1: the admin jobs list returned applications; public lists lost work mode, salary and dates; `?open=1` could show drafts; status changes saved an invented "Looking good" note; references were short and guessable; two duplicate applications at once caused a 500. Publishing no longer needs a date, and `new` and `reviewing` applications can be rejected.

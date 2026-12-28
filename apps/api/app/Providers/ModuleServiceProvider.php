@@ -34,6 +34,10 @@ use App\Modules\Roadmap\Contracts\RoadmapRepositoryInterface;
 use App\Modules\Roadmap\Contracts\RoadmapServiceInterface;
 use App\Modules\Roadmap\Repositories\RoadmapRepository;
 use App\Modules\Roadmap\Services\RoadmapService;
+use App\Modules\Careers\Contracts\CareersRepositoryInterface;
+use App\Modules\Careers\Contracts\CareersServiceInterface;
+use App\Modules\Careers\Repositories\CareersRepository;
+use App\Modules\Careers\Services\CareersService;
 use App\Modules\Support\Contracts\SupportRepositoryInterface;
 use App\Modules\Support\Contracts\SupportServiceInterface;
 use App\Modules\Support\Repositories\SupportRepository;
@@ -66,7 +70,14 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->bind(RoadmapServiceInterface::class, RoadmapService::class);
 
         $this->app->bind(DemoRepositoryInterface::class, DemoRepository::class);
+        $this->app->bind(CareersRepositoryInterface::class, CareersRepository::class);
+        $this->app->bind(CareersServiceInterface::class, CareersService::class);
+        $this->app->bind(CareersRepositoryInterface::class, CareersRepository::class);
+        $this->app->bind(CareersServiceInterface::class, CareersService::class);
         $this->app->bind(DemoServiceInterface::class, DemoService::class);
+
+        $this->app->bind(CareersRepositoryInterface::class, CareersRepository::class);
+        $this->app->bind(CareersServiceInterface::class, CareersService::class);
 
         $this->app->bind(SupportRepositoryInterface::class, SupportRepository::class);
         $this->app->bind(SupportServiceInterface::class, SupportService::class);

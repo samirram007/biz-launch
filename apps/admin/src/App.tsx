@@ -22,6 +22,8 @@ import { SupportRequestsPage } from './pages/SupportRequestsPage'
 import { UsersPage } from './pages/UsersPage'
 import { DocumentsPage } from './pages/DocumentsPage'
 import { BookingsPage } from './pages/BookingsPage'
+import { CareerJobsPage } from './pages/CareerJobsPage'
+import { CareerApplicantsPage } from './pages/CareerApplicantsPage'
 import { ReviewsPage } from './pages/ReviewsPage'
 
 const pageTitles: Record<string, { title: string; description: string }> = {
@@ -44,6 +46,14 @@ const pageTitles: Record<string, { title: string; description: string }> = {
   bookings: {
     title: 'Bookings',
     description: 'Website package bookings and their status.',
+  },
+  'career-jobs': {
+    title: 'Careers: jobs',
+    description: 'Add, publish and close jobs on the careers page.',
+  },
+  'career-applicants': {
+    title: 'Careers: applicants',
+    description: 'Review applications and move people through hiring.',
   },
   reviews: {
     title: 'Reviews',
@@ -262,6 +272,8 @@ export function App() {
         {view === 'roadmap' && <RoadmapPage />}
         {view === 'demo' && <DemoPage />}
         {view === 'bookings' && <BookingsPage />}
+        {view === 'career-jobs' && <CareerJobsPage />}
+        {view === 'career-applicants' && <CareerApplicantsPage />}
         {view === 'reviews' && <ReviewsPage />}
         {view === 'documents' && <DocumentsPage />}
         {view === 'support-requests' && <SupportRequestsPage />}

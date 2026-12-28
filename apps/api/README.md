@@ -109,6 +109,22 @@ Roadmap progress body: `{ "done": ["validate:m1"] }`.
 
 Demo progress body accepts the frontend shape: `{ "doneCount": 5, "selectedId": "crm", "checked": ["idea-to-structure:0"] }`.
 
+### Careers
+
+| Method | Path | Auth |
+|---|---|---|
+| GET | `/careers/jobs` (`q`, `department`, `location`, `work_mode`, `employment_type`, `page`, `per_page`) | Public |
+| GET | `/careers/jobs/{slug}` | Public |
+| POST | `/careers/jobs/{slug}/applications` (multipart, rate limited) | Public, Bearer token optional |
+| GET | `/careers/applications/mine` | Bearer token |
+| POST | `/careers/applications/{reference}/withdraw` | Bearer token |
+| GET, POST | `/admin/careers/jobs` | Admin |
+| GET, PUT, PATCH, DELETE | `/admin/careers/jobs/{id}` | Admin |
+| GET | `/admin/careers/applications` (`job_opening_id`, `status`, `q`, `page`) | Admin |
+| GET, PATCH, DELETE | `/admin/careers/applications/{id}` | Admin |
+| POST | `/admin/careers/applications/{id}/notes` | Admin |
+| GET | `/admin/careers/applications/{id}/resume` | Admin |
+
 ## Notes
 
 - CORS allows `FRONTEND_URL` (default `http://localhost:5173`).

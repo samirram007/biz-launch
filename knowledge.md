@@ -86,6 +86,14 @@ Run from `apps/api/`:
 - **Test:** `php artisan test`
 - **JWT secret:** `php artisan jwt:secret`
 
+## Careers
+- BizLaunch's own jobs only, not a job board. API module: `apps/api/app/Modules/Careers/`; tables `job_openings`, `job_applications`, `job_application_events`.
+- Web: `careers.tsx`, `careers_.$slug.tsx` (keep them flat), `components/JobApplicationForm.tsx`, `components/MyJobApplications.tsx`, `lib/careers.ts`, styles under `.cr-*`.
+- Admin: `CareerJobsPage.tsx`, `CareerApplicantsPage.tsx`, `lib/careers.ts`. `nextStatuses` there must match `ALLOWED_FORWARD` in `CareersService`.
+- Guests can apply. Only applications sent while signed in appear in `/account`. Resumes are private, on the `local` disk under `careers/resumes`, and only admins can download them.
+- Salary is the one exception to the rule that hides rupee amounts.
+- Individual jobs are not in the sitemap, because it is built from files and jobs live in the database.
+
 ## Known problems & open ideas
 - Local MariaDB (`127.0.0.1:3307`) is often down, so DB-backed API routes return 500. `php artisan test` uses in-memory SQLite (`phpunit.xml`). For browser checks, run the API on a throwaway SQLite copy and delete it after.
 - Real Google/GitHub social login is not tested end to end: no provider credentials are set up. Mocked Socialite feature tests cover redirect, callback and error cases.

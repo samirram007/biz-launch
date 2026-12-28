@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { CalendarDays, FileText, MessageSquare, Star } from 'lucide-react'
 import { ChangePasswordForm, ProfileForm } from '../components/AccountForms'
+import { MyJobApplications } from '../components/MyJobApplications'
 import { PageError } from '../components/QueryState'
 import { RequireAuth } from '../components/RequireAuth'
 import { SkeletonRows } from '../components/Skeleton'
@@ -89,6 +90,7 @@ function AccountContent() {
           <a href="#profile">Profile</a>
           <a href="#security">Security</a>
           <a href="#bookings">Bookings</a>
+          <a href="#job-applications">Job applications</a>
           <a href="#testimonials">Testimonials</a>
           <Link to="/documents">Documents</Link>
         </nav>
@@ -194,6 +196,8 @@ function AccountContent() {
             </div>
           )}
         </section>
+
+        <MyJobApplications enabled={Boolean(user)} />
 
         <section className="account-card" id="testimonials">
           <div className="account-card-head">

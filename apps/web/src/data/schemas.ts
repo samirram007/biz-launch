@@ -630,3 +630,69 @@ export type CommunityPost = z.infer<typeof communityPostSchema>
 export type CommunityPostPage = z.infer<typeof communityPostPageSchema>
 export type CommunityReply = z.infer<typeof communityReplySchema>
 export type CommunityComment = z.infer<typeof communityCommentSchema>
+
+// --- Careers ---
+
+export const jobWorkModes = ['onsite', 'hybrid', 'remote'] as const
+export const jobEmploymentTypes = [
+  'full_time',
+  'part_time',
+  'contract',
+  'internship',
+] as const
+
+// Invalid values in the URL are dropped instead of breaking the page.
+export const careersSearchSchema = z.object({
+  q: z.string().optional().catch(undefined),
+  department: z.string().optional().catch(undefined),
+  location: z.string().optional().catch(undefined),
+  mode: z.enum(jobWorkModes).optional().catch(undefined),
+  type: z.enum(jobEmploymentTypes).optional().catch(undefined),
+  page: z.number().int().min(2).optional().catch(undefined),
+})
+
+export const resumeMaxBytes = 5 * 1024 * 1024
+
+export const jobApplicationSchema = z.object({
+  name: z.string().trim().min(2, 'Enter your full name').max(120),
+  email: z.email('Enter a valid email address'),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\+?[\d\s()-]{8,20}$/, 'Enter a valid phone number'),
+  city: z.string().trim().min(2, 'Enter your city').max(120),
+  experience_years: z
+    .string()
+    .trim()
+    .regex(/^\d{1,2}$/, 'Enter your experience in whole years, or 0')
+    .refine((value) => Number(value) <= 70, 'Enter 70 years or fewer'),
+  notice_period_days: z
+    .string()
+    .trim()
+    .regex(/^\d{0,3}$/, 'Enter your notice period in days'),
+  portfolio_url: z.union([
+    z.literal(''),
+    z
+      .url({
+        protocol: /^https?$/,
+        error: 'Enter a full link that starts with https://',
+      })
+      .max(255, 'Use a shorter link'),
+  ]),
+  cover_note: z.string().max(5000, 'Keep your note under 5,000 characters'),
+  resume: z
+    .custom<File>((value) => value instanceof File, 'Add your resume')
+    .refine(
+      (file) => /\.(pdf|docx?)$/i.test(file.name),
+      'Use a PDF, DOC or DOCX file',
+    )
+    .refine((file) => file.size > 0, 'This file is empty. Choose another one')
+    .refine(
+      (file) => file.size <= resumeMaxBytes,
+      'Use a resume of 5 MB or smaller',
+    ),
+  consent: z.literal(true, 'Tick the box so we can use your details'),
+})
+
+export type CareersSearch = z.infer<typeof careersSearchSchema>
+export type JobApplicationInput = z.infer<typeof jobApplicationSchema>
