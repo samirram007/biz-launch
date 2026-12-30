@@ -7,12 +7,12 @@ A planned marketplace / productized-service platform for **business setup and ma
 - **Model**: Build → Operate → Transfer/Continue. Fixed packages (Zero Effort / Guided / Self) with transparent timeline and owner-effort estimates.
 - **Future stack** (from idea docs): Next.js frontend, Node.js backend, PostgreSQL, Razorpay payments, S3 storage, WhatsApp updates.
 
-**Current state:** concept/planning stage plus a working `frontend/` SPA that presents `idea.md` as structured pages. `api/` is now a Laravel 13 API-only backend with JWT auth and modules that mirror the frontend pages.
+**Current state:** concept/planning stage plus a working `apps/web` SPA that presents `idea.md` as structured pages. `api/` is now a Laravel 13 API-only backend with JWT auth and modules that mirror the frontend pages.
 
 ## Where things live
 - `idea.md` — consolidated product concept: vision, models, pricing, effort modes, timeline, niche notes.
 - `api/` — Laravel 13 API-only backend using JWT (`tymon/jwt-auth`), MariaDB (`biz-launch` on port 3307 in local `.env`), and feature tests. Each domain module (`Auth`, `Catalog`, `Package`, `Business`, `Idea`, `Operations`, `Roadmap`, `Demo`, `Support`) has `Contracts`, `Services`, `Repositories`, `Facades`, `Http/Requests`, `Http/Resources`, and models. `app/Providers/ModuleServiceProvider.php` binds interfaces; `routes/api.php` exposes `/api/v1/*`; seed fixtures are in `database/data/` exported from the frontend data modules. See `api/README.md` for endpoints and setup.
-- `frontend/` — pnpm workspace monorepo: `apps/web` (React + TypeScript + Vite SPA) and `apps/admin` (admin panel). Both use Axios and TanStack Query against the Laravel API.
+- `apps/` — frontend apps, with the pnpm workspace files at the repo root: `apps/web` (React + TypeScript + Vite SPA) and `apps/admin` (admin panel). Both use Axios and TanStack Query against the Laravel API.
   - `src/routes/` — `__root.tsx`, `index.tsx` (home), `ideas/index.tsx` (searchable index), `ideas/$sectionId.tsx` (section detail), `products.tsx` (product catalog with URL search params, filters and an up-to-3 compare selection via the `compare` param), `packages.tsx` (pricing + interactive effort-mode recommender), `demo.tsx` (interactive owner dashboard demo with localStorage-persisted progress), `answers.tsx` (searchable FAQ, community spaces/threads, support channels and a Zod-validated support request form), `roadmap.tsx`.
   - `src/data/schemas.ts` — Zod schemas for idea blocks, sections, `/ideas` and `/products` search params, products, packages, effort modes/quiz, and the demo project.
   - `src/data/ideas.ts` — idea content parsed/validated by the schemas, plus `sectionSearchText` for full-content search.
@@ -36,11 +36,11 @@ A planned marketplace / productized-service platform for **business setup and ma
 - `AGENTS.md` — project context for Freebuff.
 
 ## Commands
-Run from `frontend/` (pnpm workspace monorepo, separate from `api/`):
+Run from the repo root (pnpm workspace, separate from `api/`):
 
 - **Install:** `pnpm install`
-- **Website dev:** `pnpm dev:web` (app in `frontend/apps/web`, port 5173)
-- **Admin dev:** `pnpm dev:admin` (app in `frontend/apps/admin`, port 5174)
+- **Website dev:** `pnpm dev:web` (app in `apps/web`, port 5173)
+- **Admin dev:** `pnpm dev:admin` (app in `apps/admin`, port 5174)
 - **Build + typecheck:** `pnpm build`
 - **Typecheck only:** `pnpm typecheck`
 - **Sitemap:** `pnpm sitemap`
@@ -52,8 +52,8 @@ Admin API routes live under `/api/v1/admin/*` and require a user with `is_admin`
 - Authenticated routes (JWT): `/api/v1/documents` CRUD + `POST /documents/{id}/move`, `POST /documents/{id}/copy`, `GET /documents/{id}/download`, `GET /documents/{id}/preview`, folder routes `/documents/folders`, permission routes `/documents/{id}/permissions`, share-link routes `/documents/{id}/shares`.
 - Public share routes (no auth, token in URL): `GET /api/v1/shares/{token}`, `GET /shares/{token}/preview`, `GET /shares/{token}/download`, `PATCH /shares/{token}`. Share permissions: `view` (preview), `download` (preview + download), `edit` (also update name/description); links can expire and be revoked.
 - Access levels: `viewer` (view/download/preview), `editor` (also rename/edit description/copy), `owner` (also move/delete/share/manage permissions). Admins have owner-level access to every document.
-- Admin UI: `frontend/apps/admin/src/pages/DocumentsPage.tsx` (folders, upload, preview/download, rename, move, copy, delete, permissions and share-link panel).
-- Public share page: `frontend/apps/web/src/routes/share.$token.tsx` (URL `/share/{token}`) shows preview, download (if allowed), and edit form (if allowed). Share URLs use `FRONTEND_URL` (default `http://localhost:5173`).
+- Admin UI: `apps/admin/src/pages/DocumentsPage.tsx` (folders, upload, preview/download, rename, move, copy, delete, permissions and share-link panel).
+- Public share page: `apps/web/src/routes/share.$token.tsx` (URL `/share/{token}`) shows preview, download (if allowed), and edit form (if allowed). Share URLs use `FRONTEND_URL` (default `http://localhost:5173`).
 - Admin documents UX: drag OS files onto the page or a folder to upload; drag a document/folder onto a folder or root to move it; right-click documents, folders and empty background for context menus. On touch devices use long-press or the `⋯` More button.
 
 ## Accounts, bookings, community & search
@@ -63,8 +63,8 @@ Admin API routes live under `/api/v1/admin/*` and require a user with `is_admin`
 - Authenticated routes: `/bookings` (GET/POST/DELETE), `/testimonials/mine` (GET), `/testimonials` (POST), `/comments` (POST), `/community/documents` (POST), `/documents/{id}/community` (POST/DELETE).
 - Public routes: `/testimonials`, `/comments`, `/community/documents` + preview/download, `/search?q=` (searches businesses, products, packages, ideas, FAQs, community threads, approved testimonials, community documents).
 - Admin routes: `/admin/bookings` (GET/PATCH/DELETE), `/admin/testimonials` (GET/PATCH/DELETE), `/admin/comments` (GET/DELETE). Admin pages: `BookingsPage.tsx`, `ReviewsPage.tsx`.
-- Web pages: `/login`, `/auth/callback`, `/account`, `/book?package={id}`, `/testimonials`, `/community`, `/search?q=`. Auth state lives in `frontend/apps/web/src/lib/auth.tsx`; booking/community hooks live in `lib/community.ts`. Packages page has a “Book this package” button; business detail pages include a comments section.
-- Admin dropdowns use the shadcn-style Sheet selector: `frontend/apps/admin/src/components/ui/sheet.tsx` (Radix Dialog) and `search-select.tsx`, styled with `.sheet-*` classes in `styles.css`. All native `<select>` controls in the admin app were replaced with this component.
+- Web pages: `/login`, `/auth/callback`, `/account`, `/book?package={id}`, `/testimonials`, `/community`, `/search?q=`. Auth state lives in `apps/web/src/lib/auth.tsx`; booking/community hooks live in `lib/community.ts`. Packages page has a “Book this package” button; business detail pages include a comments section.
+- Admin dropdowns use the shadcn-style Sheet selector: `apps/admin/src/components/ui/sheet.tsx` (Radix Dialog) and `search-select.tsx`, styled with `.sheet-*` classes in `styles.css`. All native `<select>` controls in the admin app were replaced with this component.
 
 Run from `api/`:
 
@@ -78,6 +78,6 @@ Run from `api/`:
 - All planning and product decisions live in `idea.md`; keep new docs consistent with the terms used there (Zero Effort / Guided / Self packages, Timeline Tracker, Effort Meter, Document Vault, Takeover Kit).
 - Docs are plain Markdown.
 - Do not assume a stack is installed until `package.json` / lockfiles exist; verify before adding dependencies.
-- Frontend routes are file/folder-based under `frontend/src/routes/`; folders with `index.tsx` map to nested paths. Add a new route by creating a file there and rerunning dev/build so `routeTree.gen.ts` regenerates.
-- Idea content is typed and validated through Zod schemas in `frontend/src/data/schemas.ts`; when adding block types, update both the schema and `IdeaBlocks.tsx`.
+- Frontend routes are file/folder-based under `apps/web/src/routes/`; folders with `index.tsx` map to nested paths. Add a new route by creating a file there and rerunning dev/build so `routeTree.gen.ts` regenerates.
+- Idea content is typed and validated through Zod schemas in `apps/web/src/data/schemas.ts`; when adding block types, update both the schema and `IdeaBlocks.tsx`.
 - Paths in shell commands use forward slashes (bash on Windows).

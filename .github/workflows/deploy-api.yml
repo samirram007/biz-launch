@@ -4,8 +4,8 @@ name: API CI/CD
 # CD (deploy): main only, ships the exact files produced by the build job
 #
 # Required repository secrets (deploy only):
-#   SSH_KEY, SSH_USER, SSH_HOST
-#   VPS_PATH_API - absolute path of the Laravel API (web root is <path>/public)
+#   BIZ_PRIVATE_KEY, SSH_USER, SSH_HOST
+#   API_PATH - absolute path of the Laravel API (web root is <path>/public)
 #
 # The API's .env and storage/ live only on the server and are never overwritten.
 
@@ -84,7 +84,7 @@ jobs:
     concurrency:
       group: deploy-api
     env:
-      DEPLOY_PATH: ${{ secrets.VPS_PATH_API }}
+      DEPLOY_PATH: ${{ secrets.API_PATH }}
       SSH_TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
       RSYNC_RSH: ssh -p 22 -o StrictHostKeyChecking=no
 
@@ -94,7 +94,7 @@ jobs:
         run: |
           case "$DEPLOY_PATH" in
             /?*) ;;
-            *) echo "::error::Secret VPS_PATH_API must be set to an absolute path"; exit 1 ;;
+            *) echo "::error::Secret API_PATH must be set to an absolute path"; exit 1 ;;
           esac
 
       - name: download build
@@ -106,12 +106,12 @@ jobs:
       - name: setup ssh
         uses: webfactory/ssh-agent@v0.10.0
         with:
-          ssh-private-key: ${{ secrets.SSH_KEY }}
+          ssh-private-key: ${{ secrets.BIZ_PRIVATE_KEY }}
 
       - name: check server .env
         run: |
           $RSYNC_RSH "$SSH_TARGET" "test -f '$DEPLOY_PATH/.env'" || {
-            echo "::error::Cannot connect, or .env is missing in VPS_PATH_API on the server"
+            echo "::error::Cannot connect, or .env is missing in API_PATH on the server"
             exit 1
           }
 

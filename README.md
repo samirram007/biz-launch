@@ -1,6 +1,6 @@
 # BizLaunch Frontend Monorepo
 
-This folder is the pnpm workspace for the frontend apps. The Laravel API lives separately in `../api`.
+The repo root is the pnpm workspace for the frontend apps. The Laravel API lives separately in `api/`.
 
 ## Apps
 
@@ -11,7 +11,7 @@ Both apps use `VITE_API_URL` from their `.env` file. Copy `.env.example` to `.en
 
 ## Commands
 
-Run these from `frontend/`:
+Run these from the repo root:
 
 ```bash
 pnpm install

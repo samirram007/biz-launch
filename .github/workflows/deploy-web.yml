@@ -4,18 +4,18 @@ name: Web CI/CD
 # CD (deploy): main only, ships the exact files produced by the build job
 #
 # Required repository secrets (deploy only):
-#   SSH_KEY, SSH_USER, SSH_HOST
-#   VPS_PATH - absolute path of the public website
+#   BIZ_PRIVATE_KEY, SSH_USER, SSH_HOST
+#   WEB_PATH - absolute path of the public website
 
 on:
   push:
     branches:
       - '**'
     paths:
-      - 'frontend/apps/web/**'
-      - 'frontend/package.json'
-      - 'frontend/pnpm-lock.yaml'
-      - 'frontend/pnpm-workspace.yaml'
+      - 'apps/web/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
       - '.github/workflows/deploy-web.yml'
   workflow_dispatch:
 
@@ -26,26 +26,23 @@ jobs:
   build:
     name: Build web
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
 
     steps:
       - name: checkout code
         uses: actions/checkout@v7
 
-      # pnpm version comes from "packageManager" in frontend/package.json
+      # pnpm version comes from "packageManager" in package.json
       - name: setup pnpm
         uses: pnpm/action-setup@v6
         with:
-          package_json_file: frontend/package.json
+          package_json_file: package.json
 
       - name: setup node
         uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
 
       - name: dependencies
         run: pnpm install --frozen-lockfile
@@ -60,7 +57,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: web-build
-          path: frontend/apps/web/dist
+          path: apps/web/dist
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
@@ -74,7 +71,7 @@ jobs:
     concurrency:
       group: deploy-web
     env:
-      DEPLOY_PATH: ${{ secrets.VPS_PATH }}
+      DEPLOY_PATH: ${{ secrets.WEB_PATH }}
       SSH_TARGET: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
       RSYNC_RSH: ssh -p 22 -o StrictHostKeyChecking=no
 
@@ -84,7 +81,7 @@ jobs:
         run: |
           case "$DEPLOY_PATH" in
             /?*) ;;
-            *) echo "::error::Secret VPS_PATH must be set to an absolute path"; exit 1 ;;
+            *) echo "::error::Secret WEB_PATH must be set to an absolute path"; exit 1 ;;
           esac
 
       - name: download build
@@ -96,7 +93,7 @@ jobs:
       - name: setup ssh
         uses: webfactory/ssh-agent@v0.10.0
         with:
-          ssh-private-key: ${{ secrets.SSH_KEY }}
+          ssh-private-key: ${{ secrets.BIZ_PRIVATE_KEY }}
 
       - name: output to server
         run: rsync -avz --delete dist/ "$SSH_TARGET:$DEPLOY_PATH/"
